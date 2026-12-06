@@ -212,6 +212,15 @@ body,.btn,.chip,.tab,.tag,.tile,.res,.card b,.panel h3,.popbox b,#skySheet .now,
 #talkOpts>.chip:first-child,body:not(.compactCard) #teaOpts>.chip:first-child{box-shadow:0 4px 12px rgba(200,110,70,.3)}
 #teaT{font-size:19px}
 .card,#talk,#teaUI{z-index:9}.panel{z-index:25}.top{z-index:6}
+/* 상단 바: 글자는 장소 이름 하나만, 나머지는 아이콘으로 */
+.top .tag{min-width:0;max-width:44vw;overflow:hidden;text-overflow:ellipsis;flex:0 1 auto}
+.top #outBtn{width:38px;min-width:38px;height:38px;padding:0;border-radius:50%;flex:none;display:flex;align-items:center;justify-content:center}
+.top #outBtn[hidden],.top #netBtn[hidden]{display:none!important}
+.top #outBtn svg{width:20px;height:20px}
+.top #netBtn{height:38px;padding:0 11px 0 9px;gap:3px;flex:none;display:flex;align-items:center;font-size:14px}
+.top #netBtn svg{width:19px;height:19px}
+.top .cap{margin-left:auto}
+.top .tag{margin-right:0!important}
 body,body *{font-weight:400!important}
 b,strong,h1,h2,h3,h4,.tt,#talkName{font-weight:500!important}
 .card,#talk,#teaUI,.panel,#skySheet,#diary,#fbBox,#mapSheet{background:rgba(255,248,238,.62)!important;backdrop-filter:blur(14px)!important;-webkit-backdrop-filter:blur(14px)!important;border:1px solid rgba(255,255,255,.9)!important}
@@ -315,9 +324,9 @@ html body .pop{z-index:60!important}
 </head>
 <body class="avC">
 <div class="top">
+  <button class="btn ico" id="outBtn" type="button" hidden aria-label="밖으로"><svg viewBox="0 0 24 24" fill="none" stroke="#5d564e" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.5 5.5L8 12l6.5 6.5"/></svg></button>
   <div class="tag" id="placeTag">나의 동네</div>
-  <button class="btn" id="netBtn" type="button" hidden>💬 <span id="netCh">1</span>번 · <b id="netN">0</b>명</button>
-  <button class="btn" id="outBtn" type="button" hidden style="margin-right:auto">밖으로</button>
+  <button class="btn" id="netBtn" type="button" hidden aria-label="함께 있는 사람"><svg viewBox="0 0 24 24" fill="none" stroke="#5d564e" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><circle cx="9" cy="9" r="3.2"/><path d="M3.5 19c.6-3.2 2.8-5 5.5-5s4.9 1.8 5.5 5"/><circle cx="16.5" cy="8.5" r="2.6"/><path d="M15.5 13.6c2.6-.3 4.6 1.4 5 4.6"/></svg><b id="netN">0</b><span id="netCh" hidden>1</span></button>
   <button class="btn" id="decoBtn" type="button" hidden>🏠 꾸미기</button>
   <div class="cap">
   <button class="btn" id="shotBtn" type="button" aria-label="사진 찍기"><svg viewBox="0 0 24 24" fill="none" stroke="#5d564e" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="7" width="18" height="13" rx="4"/><path d="M8.5 7l1.5-2.5h4L15.5 7"/><circle cx="12" cy="13.5" r="3.2"/></svg></button>
@@ -3393,7 +3402,7 @@ function campToTown(){if(!inCamp)return;endCamp();fadeDo(()=>{heroReset();inCamp
 
 // ── 행사 중 대화: 가게 밖에서 만난 사장님·선생님·주민은 그 자리에 맞는 이야기를 해요 ──
 function josa(w,a,b){const c=w.charCodeAt(w.length-1)-0xac00;return c>=0&&c<11172&&c%28?a:b;}
-function evCtx(c){if(c.area==='camp'||c.campLock)return'camp';if(party.on&&party.guests.includes(c))return'party';if(fest.on&&c.area==='town')return'fest';return null;}
+function evCtx(c){if(visit.on)return null;if(c.area==='camp'&&hero.area==='camp')return'camp';if(party.on&&party.guests.includes(c))return'party';if(fest.on&&c.area==='town')return'fest';return null;}
 const NPC_EV={
   teacher:{fav:'핫초코',fest:['오늘은 공방 문 닫고 놀러 왔어요. 축제 소품 보니까 손이 근질근질하네요 ㅎㅎ','저 전구 장식, 공방에서 같이 만들어 볼까 생각 중이에요.'],camp:['모닥불 보니까 나뭇가지로 뭔가 깎고 싶어지네요.','이런 밤엔 손 말고 마음을 쉬게 해 주는 게 최고죠.'],party:['생일 축하해요! 다음엔 공방에서 선물을 직접 만들어 봐요.'],shop:'공방',back:'축제 끝나면 공방 다시 열어요. 슬라임이랑 꽃꽂이 하러 와요!'},
   chef:{fav:'붕어빵',fest:['붕어빵 반죽, 제 레시피랑 비교해 보는 중이에요 ㅎㅎ 바삭함은 인정!','요리교실 문 닫고 나왔어요. 오늘은 먹는 사람 할래요~'],camp:['고기 굽는 냄새에 셰프 본능이 깨어나요… 뒤집는 타이밍 잘 봐요!','마시멜로는 겉만 노릇하게, 그게 비법이에요.'],party:['케이크 정말 잘 만들었더라고요! 크림 결이 예뻤어요.'],shop:'요리교실',back:'내일은 요리교실에서 또 케이크 만들어요. 기다릴게요!'},
@@ -3583,7 +3592,13 @@ function lpStart(){if(LP.on)return;LP.on=true;LP.bar=0;const prog=[[57,60,64],[5
     for(let k=0;k<10;k++)setTimeout(()=>{if(LP.on)sfx((ac,t)=>nz(t,0.008,rand(2500,5000),2,rand(0.002,0.005)));},rand(0,2400));LP.bar++;};
   bar();LP.iv=setInterval(bar,2400);}
 function lpStop(){LP.on=false;clearInterval(LP.iv);LP.iv=null;}
-function vdUse(r){const c=visit.c,o=r.o;if(!visit.on)return;const say=(s,d=2.2)=>c&&c.say(s,d);const me=(s,d=1.8)=>hero.say(s,d);
+// 소품을 누르면 먼저 그 앞까지 걸어가서, 마주 보고 사용해요
+function vdUse(r){if(!visit.on)return;if(r.type==='hammock'&&VD.ham){leaveSeat(hero);VD.ham=false;return;}
+  const P=r.o.getWorldPosition(new T.Vector3()),C=room.localToWorld(V(0,0,0)),d=V(C.x-P.x,0,C.z-P.z).normalize(),near=r.type==='hammock'?1.1:0.95,tx=P.x+d.x*near*RS,tz=P.z+d.z*near*RS;
+  if(hero.seat&&!VD.ham)leaveSeat(hero);
+  if(Math.hypot(hero.g.position.x-tx,hero.g.position.z-tz)<0.5*RS){hero.faceAt=V(P.x,0,P.z);vdDo(r);return;}
+  doAt(hero,tx,tz,'stand',r.type==='hammock'?0.2:1.4,{face:V(P.x,0,P.z),start:()=>vdDo(r)});}
+function vdDo(r){const c=visit.c,o=r.o;if(!visit.on)return;const say=(s,d=2.2)=>c&&c.say(s,d);const me=(s,d=1.8)=>hero.say(s,d);
   switch(r.type){
    case 'guitar':{VD.gi=((VD.gi||0)+1)%GCH.length;const ch=GCH[VD.gi];ch.forEach((m,i)=>pluck(midiF(m),i*0.035,0.045));vdFloatNote(o);o.rotation.z=(o.rotation.z||0);VD.wob=o;VD.wobT=0.5;
      if(Math.random()<0.4)(Math.random()<0.5?me:say)(pick(['띠링~','오 소리 좋다','한 번 더!','이 코드 예쁘다','같이 노래 부를래?']));break;}
@@ -3594,7 +3609,10 @@ function vdUse(r){const c=visit.c,o=r.o;if(!visit.on)return;const say=(s,d=2.2)=
    case 'book':{sfx((ac,t)=>{nz(t,0.18,3000,0.7,0.012,'highpass');nz(t+0.12,0.15,2600,0.7,0.008,'highpass');});say(pick(['이 책 추천해! 읽다 보면 마음이 몽글해져','이건 비 오는 날 읽기 좋은 책이야','여기 밑줄 친 문장 봐 봐, 좋지?']),2.8);break;}
    case 'cook':{sfx((ac,t)=>{for(let i=0;i<14;i++)nz(t+i*0.05,0.06,rand(3000,5000),1.5,0.004);});say(pick(['지글지글~ 금방 될 거야','맛보기 한 입!','냄새 좋지?']),2.2);break;}
    case 'fruit':{sfx((ac,t)=>{nz(t,0.08,1800,1,0.02);nz(t+0.09,0.07,1500,1,0.015);});me(pick(['아삭!','달다~','새콤해!']),1.6);break;}
-   case 'hammock':{VD.wob=o;VD.wobT=2.5;me(pick(['흔들흔들~ 잠 온다','여기 너무 편하다…']),2);say('거기 누우면 5분 만에 잠들어',2.2);break;}
+   case 'hammock':{// 해먹에 폴짝 올라가 누워서 흔들흔들 (해먹을 다시 누르거나 바닥을 누르면 내려와요)
+     const W=o.localToWorld(V(0,0.86,0)),ry=room.rotation.y+o.rotation.y;hero.task={phase:'do',t:99999,age:0};
+     hero.hop={a:hero.g.position.clone(),b:V(W.x,W.y,W.z),t:0,dur:0.8,h:0.35,face:ry,cb:()=>{hero.seat={b:{x:W.x,z:W.z,ry},y:W.y};hero.pose='nap';VD.ham=true;VD.hamO=o;
+       me(pick(['흔들흔들~ 잠 온다','하아… 너무 편하다']),2.4);setTimeout(()=>{if(VD.ham)say(pick(['거기 누우면 5분 만에 잠들어','푹 쉬다 가~']),2.4);},2200);}};break;}
    case 'mobile':{VD.spinBoost=2.5;sfx((ac,t)=>{[0,0.18,0.36,0.54].forEach((d,i)=>tone(t+d,[1319,1568,1760,2093][i],0.01,1.4));});me('구름이 빙글빙글~',1.8);break;}
    case 'moon':{sfx((ac,t)=>tone(t,880,0.012,1.6));me('달빛 조명 예쁘다',1.8);break;}
    case 'shoes':{sfx((ac,t)=>{nz(t,0.05,900,1,0.02);nz(t+0.25,0.05,850,1,0.02);});say(pick(['이 운동화 신고 호숫가 한 바퀴 돌았어','내일 같이 산책 갈래?']),2.4);break;}
@@ -3607,7 +3625,8 @@ function vdUse(r){const c=visit.c,o=r.o;if(!visit.on)return;const say=(s,d=2.2)=
    case 'honey':{me('꿀 냄새~',1.6);say('한 숟갈만 먹어 봐, 달콤해',2.2);break;}
    case 'carrot':{me('당근 쿠션 귀엽다',1.6);say('폭신하지? 내가 제일 아끼는 쿠션!',2.2);break;}
    default:{say('편하게 구경해~',1.8);}}}
-function vdUseTick(dt,t){if(VD.wob&&VD.wobT>0){VD.wobT-=dt;VD.wob.rotation.z=Math.sin(t*9)*0.06*Math.min(1,VD.wobT);if(VD.wobT<=0)VD.wob.rotation.z=0;}
+function vdUseTick(dt,t){if(VD.ham){if(!hero.seat||!visit.on){VD.ham=false;if(VD.hamO)VD.hamO.rotation.z=0;}else{VD.wob=VD.hamO;VD.wobT=1;}}
+  if(VD.wob&&VD.wobT>0){VD.wobT-=dt;VD.wob.rotation.z=Math.sin(t*9)*0.06*Math.min(1,VD.wobT);if(VD.wobT<=0)VD.wob.rotation.z=0;}
   if(VD.roll&&VD.rollT>0){VD.rollT-=dt;VD.roll.position.x+=dt*0.4;VD.roll.rotation.z-=dt*4;}
   if(VD.spin&&VD.spin.geometry&&LP.on)VD.spin.rotation.y+=dt*3;if(VD.spinBoost>0){VD.spinBoost-=dt;if(VD.spin)VD.spin.rotation.y+=dt*2;}
   if(VD.noteT>0&&!fest.show&&!fest.busk){VD.noteT-=dt;for(let i=NOTES.length-1;i>=0;i--){const n=NOTES[i];n.t+=dt;n.m.position.addScaledVector(n.v,dt);n.m.material.opacity=Math.max(0,1-n.t/1.8);if(n.t>1.8){scene.remove(n.m);NOTES.splice(i,1);}}}}
@@ -3618,7 +3637,7 @@ function vdBuild(c){vdClear();const g=new T.Group();g.userData.noOcc=true;room.a
   VD.bed=room.children.find(o=>Math.abs(o.position.x-Math.sin(-2.3)*2.35)<0.05&&Math.abs(o.position.z-Math.cos(-2.3)*2.35)<0.05)||null;if(VD.bed)VD.bed.visible=false;
   VD.rug=null;room.traverse(o=>{if(!VD.rug&&o.isMesh&&o.geometry&&o.geometry.type==='CylinderGeometry'&&o.position.x===0.4&&o.position.z===0.5)VD.rug=o;});
   if(VD.rug){VD.rugC=VD.rug.material.color.getHex();VD.rug.material.color.set(c.look&&c.look.color||0xffd9df).lerp(new T.Color(0xffffff),0.35);}}
-function vdClear(){vdUnreg();if(VD.bed){VD.bed.visible=true;VD.bed=null;}if(VD.g){room.remove(VD.g);VD.g.traverse(o=>{if(o.geometry)o.geometry.dispose();});VD.g=null;}(VD.wall||[]).forEach(([pn,o])=>pn.remove(o));VD.wall=[];VD.spin=null;if(VD.rug&&VD.rugC!=null){VD.rug.material.color.setHex(VD.rugC);VD.rug=null;}}
+function vdClear(){vdUnreg();if(VD.ham){VD.ham=false;hero.seat=null;hero.pose='stand';}if(VD.bed){VD.bed.visible=true;VD.bed=null;}if(VD.g){room.remove(VD.g);VD.g.traverse(o=>{if(o.geometry)o.geometry.dispose();});VD.g=null;}(VD.wall||[]).forEach(([pn,o])=>pn.remove(o));VD.wall=[];VD.spin=null;if(VD.rug&&VD.rugC!=null){VD.rug.material.color.setHex(VD.rugC);VD.rug=null;}}
 function vdTick(dt){vdUseTick(dt,performance.now()/1000);if(VD.spin)VD.spin.rotation.y+=dt*(VD.spin.geometry?2.2:0.25);}
 const VTALK={'책 읽기':['요즘 읽는 책이 너무 재밌어서 밤새 읽었어','저 의자가 내 최애 자리야. 책 읽다 잠들기도 해'],'그림 그리기':['이건 지난주에 그린 그림이야. 우리 마을 하늘!','물감 냄새 맡으면 마음이 편해져'],'요리':['오늘 구운 빵 냄새 나지? 하나 먹어 봐','요리할 때 제일 나다운 것 같아'],'낮잠':['저 해먹에 누우면 5분 만에 잠들어','오늘은 낮잠 두 번 잤어. 헤헤'],'구름 구경':['저 구름 모빌 내가 만든 거야','망원경으로 구름 모양 보는 게 취미야'],'별 보기':['밤마다 저 망원경으로 별 봐. 같이 볼래?','천장 전구 별처럼 반짝이지?'],'노래 흥얼거리기':['레코드판 소리가 따뜻해서 좋아','기타 조금 칠 줄 알아. 나중에 들려줄게'],'산책':['저 지도에 내가 걸은 길 다 표시해 뒀어','산책 다녀오면 화분 물 주는 게 루틴이야'],'꽃 손질':['꽃마다 물 주는 양이 다 달라','오늘 들어온 꽃이 제일 예뻐'],'나무 깎기':['저 작은 인형들 다 내가 깎았어','나무 냄새 좋지?']};
 function visitHouse(c){warp('house');setTimeout(()=>{if(!indoor||indoorKind!=='house')return;visit.on=true;visit.c=c;const th=VTHEME[frTaste(c).fl];visit.orig=[];
