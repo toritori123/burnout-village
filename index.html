@@ -4661,8 +4661,9 @@ function flatFix(){scene.traverse(o=>{if(!o.isMesh||FLAT_DONE.has(o))return;FLAT
   (Array.isArray(o.material)?o.material:[o.material]).forEach(m=>{if(!m||m.polygonOffset)return;m.polygonOffset=true;m.polygonOffsetFactor=-1;m.polygonOffsetUnits=-4*(1+Math.round(wp.y*50));m.needsUpdate=true;});});}
 setTimeout(flatFix,1500);setInterval(flatFix,5000);
 let toldGift=false;
+const flowerPetal=f=>{const h=f.g.children.find(o=>o.isGroup&&o.children[0]&&o.children[0].material)||f.g.children.find(o=>o.children&&o.children[0]&&o.children[0].material);return h?h.children[0]:null;};
 function pickFlower(f){if(!f.g.visible)return;if(hero.holdMats.length>=5||hero.bouquet){hero.say(hero.bouquet?'꽃다발을 들고 있어서 손이 없어':'손이 꽃으로 가득해!',2);return;}
-  const m=f.g.children[1].children[0].material;f.g.visible=false;f.regrow=rand(25,40);
+  const pm=flowerPetal(f);if(!pm)return;const m=pm.material;f.g.visible=false;f.regrow=rand(25,40);
   hero.hold(m);hero.smileT=1.2;const n=hero.holdMats.length;hero.say(n===1?'뽁!':n===5?'한 다발 완성!':'뽁! '+n+'송이',1.4);boing(0.5,1.6);
   toldGift=true;}
 function giveFlower(c){const cp=c.g.position,p=hero.g.position,d=Math.hypot(p.x-cp.x,p.z-cp.z)||1;
@@ -4674,7 +4675,7 @@ function giveFlower(c){const cp=c.g.position,p=hero.g.position,d=Math.hypot(p.x-
     else c.say(mats.length>1?pick(['이렇게 많이? 고마워!','꽃 한가득이다~']):pick(['우와 고마워!','나 주는 거야? 헤헤','예쁘다~','머리에 꽂아야지!']),2.6);
     c.smileT=2.2;c.jiggle(V(),0.6,null,true,false);boing(0.5,1.4);hero.smileT=1.6;}});}
 // 따간 꽃은 시간이 지나면 다시 피어남
-setInterval(()=>{for(const f of FLOWERS)if(!f.g.visible){f.regrow-=1;if(f.regrow<=0){f.g.visible=true;f.sw.v+=3;const fp=favPetal();if(fp&&Math.random()<0.5)f.g.children[1].children[0].material=fp;}}},1000);
+setInterval(()=>{for(const f of FLOWERS)if(!f.g.visible){f.regrow-=1;if(f.regrow<=0){f.g.visible=true;f.sw.v+=3;const fp=favPetal();if(fp&&Math.random()<0.5){const pm=flowerPetal(f);if(pm)pm.material=fp;}}}},1000);
 
 // ───── 선택형 대화 ─────
 const REACT={'딱히 없어':'그렇구나~ 그럴 수도 있지!','차는 별로':'그럼 다음엔 따뜻한 물 한 잔 줄게!'};
