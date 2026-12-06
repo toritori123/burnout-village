@@ -3017,11 +3017,11 @@ function makeTruck(d){const g=new T.Group(),col=clay(d.c),wh=clay(0xfffaf2);cons
   const sg=new T.Mesh(new T.PlaneGeometry(1.4,0.44),new T.MeshBasicMaterial({map:signTex(d.n,'#'+new T.Color(d.c).multiplyScalar(0.8).getHexString())}));sg.position.set(-0.15,1.62,0.56);g.add(sg);
   const ct=new T.Mesh(new T.BoxGeometry(1.3,0.06,0.25),wh);ct.position.set(-0.15,0.7,0.66);g.add(ct);
   for(const [x,z] of [[-0.7,0.56],[0.9,0.56],[-0.7,-0.56],[0.9,-0.56]]){const w=new T.Mesh(new T.CylinderGeometry(0.2,0.2,0.12,16),clay(0x444448));w.rotation.x=Math.PI/2;w.position.set(x,0.22,z);g.add(w);}
-  const lamp=new T.PointLight(0xffd59a,0,4);lamp.position.set(-0.15,1.2,1.1);g.add(lamp);g.userData.lamp=lamp;return g;}
+  const lamp=new T.Sprite(new T.SpriteMaterial({map:glowTex('rgba(255,220,150,.9)','rgba(255,200,120,0)'),transparent:true,depthWrite:false,blending:T.AdditiveBlending,opacity:0}));lamp.scale.setScalar(2.2);lamp.position.set(-0.15,1.2,1.1);g.add(lamp);g.userData.lamp=lamp;return g;}
 function makeStage(){const g=new T.Group(),wd=clay(0xc9925e);const fl=new T.Mesh(new T.BoxGeometry(4,0.14,2.4),wd);fl.position.y=0.07;g.add(fl);const rim=new T.Mesh(new T.BoxGeometry(4.1,0.1,0.1),clay(0xffd36e));rim.position.set(0,0.1,1.2);g.add(rim);const back=new T.Mesh(new T.BoxGeometry(4,2.4,0.15),clay(0x6a4c8c));back.position.set(0,1.6,-1.15);g.add(back);
   const sg=new T.Mesh(new T.PlaneGeometry(2.6,0.6),new T.MeshBasicMaterial({map:signTex('모두의 마을 축제','#6a4c8c')}));sg.position.set(0,2.5,-1.06);g.add(sg);
   for(const sx of[-1.9,1.9]){const p=cyl(0.06,0.06,2.8,clay(0xf2e6d6),8);p.position.set(sx,1.4,-1.1);g.add(p);}
-  const spots=[];for(let i=0;i<3;i++){const L=new T.SpotLight([0xff9ac2,0x9ad0ff,0xffe08a][i],0,10,0.5,0.6);L.position.set(-1.5+i*1.5,3.2,1.2);L.target.position.set(-1+i,0.4,0);g.add(L);g.add(L.target);spots.push(L);}g.userData.spots=spots;return g;}
+  const spots=[];for(let i=0;i<3;i++){const L=new T.Mesh(new T.ConeGeometry(0.7,3,20,1,true),new T.MeshBasicMaterial({color:[0xff9ac2,0x9ad0ff,0xffe08a][i],transparent:true,opacity:0,depthWrite:false,blending:T.AdditiveBlending,side:T.DoubleSide}));L.position.set(-1.5+i*1.5,1.7,0.6);L.userData.noOcc=true;g.add(L);spots.push(L);}g.userData.spots=spots;return g;}
 function startFest(auto){if(fest.on)return;const sp=festSpots(5,3.4);if(sp.length<5){toast('축제를 열 자리가 부족해요',2);return;}const A=AREAS.town;fest.on=true;const g=new T.Group();scene.add(g);fest.g=g;
   // 무대: 가장 넓은 자리, 광장 쪽을 바라봄
   const st=makeStage();st.position.copy(sp[0]);st.rotation.y=Math.atan2(A.x-sp[0].x,A.z-sp[0].z);g.add(st);fest.stage=st;st.updateMatrixWorld(true);fest.obst=[-1.4,0,1.4].map(x=>{const w=st.localToWorld(V(x,0,-1.1));return{x:w.x,z:w.z,r:0.75};});
@@ -3030,9 +3030,11 @@ function startFest(auto){if(fest.on)return;const sp=festSpots(5,3.4);if(sp.lengt
   st.traverse(o=>{if(o.isMesh){o.userData.kind='stage';o.userData.ref=fest;interact.push(o);}});
   A.obst.push(...fest.obst);
   // 광장 위 전구 깃발줄
-  const flagC=[0xff9ab5,0xffd36e,0x9ad0ff,0xa6e39a,0xc7a6ff];for(let s2=0;s2<4;s2++){const a0=s2/4*Math.PI*2+0.4,A0=V(A.x+Math.cos(a0)*7,3.4,A.z+Math.sin(a0)*7),B0=V(A.x+Math.cos(a0+Math.PI)*7,3.4,A.z+Math.sin(a0+Math.PI)*7);
-    for(let i=1;i<24;i++){const k=i/24,p=A0.clone().lerp(B0,k);p.y-=Math.sin(k*Math.PI)*0.9;const f=new T.Mesh(new T.ConeGeometry(0.12,0.24,3),new T.MeshBasicMaterial({color:flagC[(i+s2)%5]}));f.position.copy(p);f.position.y-=0.12;f.rotation.x=Math.PI;g.add(f);
-      if(i%3===0){const b=new T.Mesh(new T.SphereGeometry(0.05,6,4),new T.MeshBasicMaterial({color:0xffe6a8}));b.position.copy(p);g.add(b);}}}
+  // (깃발 92개·전구 28개를 각각 그리면 폰이 버거워서, 한 번에 그리는 묶음으로)
+  const flagC=[0xff9ab5,0xffd36e,0x9ad0ff,0xa6e39a,0xc7a6ff],FL=[],BL=[];for(let s2=0;s2<4;s2++){const a0=s2/4*Math.PI*2+0.4,A0=V(A.x+Math.cos(a0)*7,3.4,A.z+Math.sin(a0)*7),B0=V(A.x+Math.cos(a0+Math.PI)*7,3.4,A.z+Math.sin(a0+Math.PI)*7);
+    for(let i=1;i<24;i++){const k=i/24,p=A0.clone().lerp(B0,k);p.y-=Math.sin(k*Math.PI)*0.9;FL.push([p.clone().add(V(0,-0.12,0)),flagC[(i+s2)%5]]);if(i%3===0)BL.push(p.clone());}}
+  {const fm=new T.InstancedMesh(new T.ConeGeometry(0.12,0.24,3).rotateX(Math.PI),new T.MeshBasicMaterial({color:0xffffff}),FL.length),M=new T.Matrix4(),C=new T.Color();FL.forEach(([p,c],i)=>{M.makeTranslation(p.x,p.y,p.z);fm.setMatrixAt(i,M);fm.setColorAt(i,C.set(c));});fm.instanceMatrix.needsUpdate=true;if(fm.instanceColor)fm.instanceColor.needsUpdate=true;fm.frustumCulled=false;g.add(fm);
+   const bm=new T.InstancedMesh(new T.SphereGeometry(0.05,6,4),new T.MeshBasicMaterial({color:0xffe6a8}),BL.length);BL.forEach((p,i)=>{M.makeTranslation(p.x,p.y,p.z);bm.setMatrixAt(i,M);});bm.instanceMatrix.needsUpdate=true;bm.frustumCulled=false;g.add(bm);}
   // 주민들이 놀러 옴
   fest.mtime=0;festGather();festBar(true);toast('🎪 모두의 마을 축제가 열렸어요!',2.8);hero.say('와, 축제다!',2);
   // 저절로 열린 축제는 내가 가던 길(바로 가기·걷기)을 막지 않아요
@@ -3044,7 +3046,7 @@ function festGather(){const pool=critters.filter(q=>q!==hero&&!q.isPeer&&q!==lis
       festWander(q);},400+i*500);});}
 function festWander(q){if(!fest.on)return;const r=Math.random();if(r<0.45&&fest.trucks.length){const t=pick(fest.trucks),p=t.g.localToWorld(V(-0.15,0,1.6));pushOut(p,0.5,'town');doAt(q,p.x+rand(-0.5,0.5),p.z,'stand',rand(3,6),{face:t.g.position.clone(),end:()=>{q.pose='eat';q.eatKind='eat';q.say(pick(t.d.food),2);setTimeout(()=>festWander(q),2500);}});}
   else{const st=fest.stage,p=st.localToWorld(V(rand(-2,2),0,rand(3,4.5)));pushOut(p,0.5,'town');doAt(q,p.x,p.z,'stand',rand(8,14),{face:st.position.clone(),end:()=>festWander(q)});}}
-function endFest(){if(!fest.on)return;endShow();fest.on=false;festBar(false);const A=AREAS.town;fest.obst.forEach(o=>{const i=A.obst.indexOf(o);if(i>=0)A.obst.splice(i,1);});
+function endFest(){if(!fest.on)return;endShow();buskEnd(false);fest.busk=null;fest.buskCd=null;fest.on=false;festBar(false);const A=AREAS.town;fest.obst.forEach(o=>{const i=A.obst.indexOf(o);if(i>=0)A.obst.splice(i,1);});
   for(let i=interact.length-1;i>=0;i--){const k=interact[i].userData.kind;if(k==='truck'||k==='stage')interact.splice(i,1);}scene.remove(fest.g);fest.g=null;fest.show=null;fest.fwOn=false;
   critters.forEach(q=>{if(q._fOrig){q.task=null;q.dest=null;q.area=q._fOrig.area;q.g.position.copy(q._fOrig.pos);q._fOrig=null;}else if(q!==hero)q.task=null;});toast('축제가 끝났어요. 다음에 또 열려요!',2.4);}
 function festBar(on){if(!fest.bar){const b=document.createElement('div');b.className='festBar';b.style.cssText='position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom,0px) + 70px);display:none;gap:6px;z-index:6;flex-wrap:nowrap';
@@ -3059,7 +3061,7 @@ const NOTES=[];
 function singNote(t0,m,len){sfx((ac,t)=>{const tt=t+Math.max(0,t0);const o=ac.createOscillator(),v=ac.createOscillator(),vg=ac.createGain(),g=ac.createGain(),lp=ac.createBiquadFilter();lp.type='lowpass';lp.frequency.value=1600;o.type='triangle';o.frequency.value=midiF(m);v.frequency.value=5.5;vg.gain.value=midiF(m)*0.012;v.connect(vg);vg.connect(o.frequency);
   g.gain.setValueAtTime(0.0001,tt);g.gain.exponentialRampToValueAtTime(0.018,tt+0.08);g.gain.setValueAtTime(0.018,tt+len*0.7);g.gain.exponentialRampToValueAtTime(0.0001,tt+len);o.connect(lp);lp.connect(g);g.connect(ac.destination);o.start(tt);v.start(tt);o.stop(tt+len+0.05);v.stop(tt+len+0.05);});}
 function applause(){for(let i=0;i<26;i++)setTimeout(()=>sfx((ac,t)=>nz(t,0.05,rand(1500,2600),0.8,rand(0.004,0.009))),i*70+rand(0,60));}
-function watchShow(){const st=fest.stage;if(fest.show){endShow();return;}
+function watchShow(){const st=fest.stage;if(fest.show){endShow();return;}buskEnd(false);fest.busk=null;
   const perf=critters.filter(q=>q.area==='town'&&q!==hero&&!q.isPeer&&q!==listener).slice(0,3);if(!perf.length){toast('무대에 오를 친구가 없어요',2);return;}fest.dancers=perf;
   perf.forEach((q,i)=>{const p=st.localToWorld(V(-1.2+i*1.2,0,0.1));q.task=null;q.dest=null;q.path=null;q.hop=null;q.seat=null;q.g.position.set(p.x,0,p.z);doAt(q,p.x,p.z,'stand',99999,{face:st.localToWorld(V(-1.2+i*1.2,0,5))});q._onStage=true;q._home=p.clone();});
   fest.show={t:0,ph:''};const bt=0.34;let tt=0;for(let r=0;r<3;r++)SONG.forEach(([m,d])=>{const at=tt;setTimeout(()=>{if(!fest.show)return;softNote(midiF(m),0,0.016);if(m%2===0)softNote(midiF(m-12),0,0.009);},at*1000);tt+=d*bt;});
@@ -3069,6 +3071,29 @@ function watchShow(){const st=fest.stage;if(fest.show){endShow();return;}
   fest.focus=true;fest.cam=fest.cam||{yaw,pitch,dist};yaw=Math.atan2(p.x-st.position.x,p.z-st.position.z)+0.3;pitch=0.3;dist=9;$('showBtn').textContent='🎤 공연 그만 보기';toast('🎤 공연 시작!',1.8);}
 function endShow(){if(!fest.show)return;fest.show=null;$('showBtn').textContent='🎤 공연 보기';fest.dancers.forEach(q=>{q._onStage=false;q.g.rotation.x=0;q.g.position.y=0;if(q._mic){q.body.remove(q._mic);q._mic=null;}q.task=null;festWander(q);});
   NOTES.forEach(n=>scene.remove(n.m));NOTES.length=0;if(hero.task)hero.task=null;hero.pose='stand';if(fest.cam&&!fest.fwOn){({yaw,pitch,dist}=fest.cam);fest.cam=null;fest.focus=false;}}
+// ───── 축제 무대 버스킹: 축제 중엔 주민이 번갈아 무대에 올라 우쿨렐레를 치며 노래해요 ─────
+function mkUke(){const u=new T.Group();const bd=new T.Mesh(new T.SphereGeometry(0.17,14,10),clay(0xe0a46a));bd.scale.set(1,1.25,0.45);u.add(bd);
+  const hole=new T.Mesh(new T.CircleGeometry(0.05,14),clay(0x5a3a22));hole.position.set(0,0.04,0.078);u.add(hole);
+  const nk=cyl(0.025,0.025,0.42,clay(0x8a5a36),6);nk.position.y=0.36;u.add(nk);u.rotation.z=-0.9;u.position.set(0.05,0.95,0.5);return u;}
+function buskEnd(soft){const B=fest.busk;if(!B)return;fest.busk=null;const q=B.q;q._onStage=false;q.g.position.y=0;q.g.rotation.x=0;if(q._uke){q.body.remove(q._uke);q._uke=null;}
+  if(soft){q.say(pick(['들어 줘서 고마워요~','감사합니다!','다음에 또 불러 줄게요']),2);const n=critters.filter(c=>c.area==='town'&&c!==q&&c!==hero&&!c._onStage).slice(0,3);n.forEach((c,i)=>setTimeout(()=>c.say(pick(['짝짝짝!','최고야~','앵콜!']),1.6),300+i*250));try{applause();}catch(e){}}
+  q.task=null;setTimeout(()=>{if(fest.on)festWander(q);},1200);fest.buskCd=rand(6,10);}
+function buskStart(){const st=fest.stage;if(!st)return;const pool=critters.filter(q=>q.area==='town'&&q!==hero&&!q.isPeer&&q!==listener&&q!==florist&&!q.isGuide&&q.g.visible&&!q.seat&&!q.inSpring&&!q._onStage&&!(party.on&&party.guests.includes(q))&&q!==fest.lastBusk);
+  if(!pool.length){fest.buskCd=8;return;}const rp=pool.filter(q=>residents.includes(q));const q=pick(rp.length?rp:pool);fest.lastBusk=q;const p=st.localToWorld(V(0,0,0.15)),f=st.localToWorld(V(0,0,6));
+  const up=st.localToWorld(V(0.9,0,1.8));pushOut(up,0.4,'town');
+  doAt(q,up.x,up.z,'stand',0.2,{end:()=>{if(!fest.on||fest.show)return;q.task={phase:'do',t:99999,age:0};q.dest=null;q.path=null;q.g.position.set(p.x,0,p.z);q.faceAt=f.clone();q._onStage=true;q._home=p.clone();
+    const u=mkUke();q.body.add(u);q._uke=u;fest.busk={q,t:0,dur:rand(40,60),f};q.say(pick(['노래 한 곡 할게요~','잔잔한 노래 들려줄게요','다들 오늘 수고했어요~']),2.2);}});
+  fest.busk={q,t:0,dur:999,f,walking:true};}
+function buskTick(dt,t){if(!fest.on||fest.show){if(fest.busk&&!fest.busk.walking)buskEnd(false);return;}
+  const B=fest.busk;if(!B){fest.buskCd=(fest.buskCd==null?3:fest.buskCd)-dt;if(fest.buskCd<=0&&inTown)buskStart();return;}
+  if(B.walking){if(B.q._onStage){B.walking=false;}else if(!B.q.task||B.q.area!=='town'){fest.busk=null;fest.buskCd=4;}return;}
+  B.t+=dt;const q=B.q,h=q._home,st=fest.stage;if(!h||!st){buskEnd(false);return;}
+  const beat=Math.sin(t*Math.PI*2/(60/104*2));q.g.position.set(h.x,Math.max(0,beat)*0.05,h.z);q.g.rotation.y=st.rotation.y+Math.sin(t*1.1)*0.22;if(q._uke)q._uke.rotation.z=-0.9+Math.sin(t*Math.PI*2/(60/104))*0.06;
+  if(Math.random()<dt*1.2){const sp=new T.Sprite(new T.SpriteMaterial({map:noteTex,transparent:true,depthWrite:false}));sp.scale.setScalar(0.38);sp.position.set(h.x+rand(-0.4,0.4),2.1,h.z);scene.add(sp);NOTES.push({m:sp,t:0,v:V(rand(-0.3,0.3),0.8,rand(-0.2,0.2))});}
+  if((B._ly=(B._ly||0)+dt)>5){B._ly=0;q.say(pick(['♪ 천천히 가도 괜찮아~','♪ 오늘 하루도 고마워~','♪ 바람이 불어오면~','♪ 우리 같이 쉬어 가자~','♪ 라라라~']),2.2);}
+  if((B._cl=(B._cl||0)+dt)>9){B._cl=0;const c=critters.find(c=>c.area==='town'&&c!==q&&c!==hero&&!c._onStage&&c.g.position.distanceTo(h)<7);if(c)c.say(pick(['좋다~','목소리 예쁘다','짝짝!','흥얼흥얼~']),1.6);}
+  if(!fest.show)for(let i=NOTES.length-1;i>=0;i--){const n=NOTES[i];n.t+=dt;n.m.position.addScaledVector(n.v,dt);n.m.material.opacity=Math.max(0,1-n.t/1.8);if(n.t>1.8){scene.remove(n.m);n.m.material.dispose();NOTES.splice(i,1);}}
+  if(B.t>B.dur)buskEnd(true);}
 function showTick(dt,t){const S=fest.show;if(!S)return;S.t+=dt;const T0=S.t,D=fest.dancers,st=fest.stage;const ph=T0<2?'hi':T0<10?'dance':T0<14?'tumble':T0<22?'sing':T0<25?'bow':'end';
   if(ph!==S.ph){S.ph=ph;if(ph==='hi')D.forEach(q=>q.say(pick(['안녕하세요~','즐겨 주세요!']),1.6));if(ph==='dance')toast('💃 신나는 댄스',1.4);
     if(ph==='tumble'){toast('🤸 텀블링!',1.4);(D[1]||D[0]).say('간다~!',1.2);}
@@ -3105,8 +3130,8 @@ function burst(p){const hue=Math.random(),n=90+Math.random()*60|0,two=Math.rando
 function festTick(dt,t){const inT=inTown&&!indoor;if(fest.bar)fest.bar.style.display=fest.bar.dataset.on&&inT&&!craft.on&&!talking&&$('teaUI').classList.contains('hide')?'flex':'none';
   // 주말 저녁엔 저절로 축제가 열림
   if((fest._chk=(fest._chk||0)+dt)>5){fest._chk=0;const d=new Date(),wk=[5,6,0].includes(d.getDay()),h=d.getHours();if(!fest.on&&inT&&wk&&h>=18&&h<23&&!fest.autoDone&&!warping&&!hero.run&&!(hero.task&&hero.task.phase==='go')){fest.autoDone=true;startFest(true);}}
-  if(fest.on&&fest.g){fest.trucks.forEach(q=>q.g.userData.lamp.intensity=save.night?0.9:0);const sp=fest.stage.userData.spots;sp.forEach((L,i)=>{L.intensity=fest.show?1.6+Math.sin(t*3+i*2)*0.6:0;L.target.position.x=-1+i+Math.sin(t*1.3+i)*0.8;});
-    showTick(dt,t);}
+  if(fest.on&&fest.g){fest.trucks.forEach(q=>q.g.userData.lamp.material.opacity=save.night?0.55:0);const sp=fest.stage.userData.spots;sp.forEach((L,i)=>{L.material.opacity=fest.show?0.13+Math.sin(t*3+i*2)*0.05:(fest.busk&&!fest.busk.walking&&i===1?0.08:0);L.visible=L.material.opacity>0.005;L.rotation.z=Math.sin(t*1.3+i)*0.25;});
+    showTick(dt,t);buskTick(dt,t);}
   if(fest.fwOn){fest.fwT-=dt;if(fest.fwT<=0&&fest.fwN<14){fest.fwT=rand(0.5,1.2);fest.fwN++;launch();}if(fest.fwN>=14&&!rockets.length&&!FWP.length){fest.fwOn=false;setTimeout(()=>{if(fest.cam&&!fest.show){({yaw,pitch,dist}=fest.cam);fest.cam=null;fest.focus=false;}},500);}}
   for(let i=rockets.length-1;i>=0;i--){const r=rockets[i];r.t+=dt;r.v.y-=5*dt;r.m.position.addScaledVector(r.v,dt);if(r.t>r.life){burst(r.m.position);scene.remove(r.m);rockets.splice(i,1);}}
   fwPts.visible=FWP.length>0;if(FWP.length){for(let i=FWP.length-1;i>=0;i--){const q=FWP[i];q.t+=dt;q.v.multiplyScalar(1-dt*1.6);q.v.y-=1.4*dt;q.p.addScaledVector(q.v,dt);if(q.t>q.life)FWP.splice(i,1);}
@@ -4503,7 +4528,9 @@ function occTick(dt){try{if(craft&&craft.on){OCC.active.forEach(o=>occFade(o,fal
     for(const p of tg){const d=p.distanceTo(cam);OCC.ray.origin.copy(cam);OCC.ray.direction.copy(p).sub(cam).normalize();const q=OCC.ray.intersectBox(r.box,OCC.tmp);if(!q||q.distanceTo(cam)>=d-0.5)continue;
       // 상자로 걸러진 것만 실제 모양으로 한 번 더 확인 (집 마당처럼 상자만 걸치는 경우는 투명해지지 않게)
       OCC.rc.set(cam,OCC.ray.direction);OCC.rc.far=d-0.45;const xs=OCC.rc.intersectObject(r.o,true);if(xs.some(x=>x.object.isMesh&&!x.object.isInstancedMesh&&x.object.visible)){hit.add(r.o);break;}}}}
-  hit.forEach(o=>occFade(o,true,dt));OCC.active.forEach(o=>{if(!hit.has(o))occFade(o,false,dt);});}catch(e){}}
+  hit.forEach(o=>occFade(o,true,dt));
+  // 카메라가 분수 물줄기 속에 들어가면 물방울을 투명하게
+  try{const F=TOWN.fountain,c=camera.position;if(F&&F.im){const d=Math.hypot(c.x-TX,c.z-TZ),want=(d<5&&c.y<6&&inTown)?0.12:0.78;F.im.material.opacity+=(want-F.im.material.opacity)*Math.min(1,dt*6);}}catch(e){}OCC.active.forEach(o=>{if(!hit.has(o))occFade(o,false,dt);});}catch(e){}}
 setInterval(()=>{try{hint.style.visibility=(indoor||inCamp)?'hidden':'';}catch(e){}},700);
 // ───── 내 마을 보관: 업데이트되거나 기기가 바뀌어도 주민·꾸미기·만든 것·설정이 사라지지 않게 내 계정(나만 보는 공간)에 보관 ─────
 // 일기·편지·생각 기록·마음쉼터 대화와 기억·접수 내용·사진은 올리지 않아요.
