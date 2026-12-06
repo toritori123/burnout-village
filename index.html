@@ -316,7 +316,7 @@ html body .pop{z-index:60!important}
 <body class="avC">
 <div class="top">
   <div class="tag" id="placeTag">나의 동네</div>
-  <button class="btn" id="netBtn" type="button" hidden>💬 함께 <b id="netN">0</b></button>
+  <button class="btn" id="netBtn" type="button" hidden>💬 <span id="netCh">1</span>번 마을 <b id="netN">0</b></button>
   <button class="btn" id="outBtn" type="button" hidden style="margin-right:auto">밖으로</button>
   <button class="btn" id="decoBtn" type="button" hidden>🏠 꾸미기</button>
   <div class="cap">
@@ -2279,7 +2279,12 @@ function updateFishing(dt,t){const r=fsh.ring,u=r.userData;if(u.t<1){u.t+=dt*0.9
     if(k>=1){scene.remove(fsh.catchG);fsh.catchG=null;bobRing();fishBlip(2,800);hero.say(pick(['잘 가~','또 만나!','건강하게 지내']),1.8);fishStep('ready');if(fsh.auto)setTimeout(()=>fsh.on&&fishStep('cast'),1800);}}
   if(fsh.st!=='ready'){const pa=fsh.line.geometry.attributes.position;pa.setXYZ(0,tip.x,tip.y,tip.z);pa.setXYZ(1,B.x,B.y+0.05,B.z);pa.needsUpdate=true;}}
 // ───── 함께 놀기: 이 링크를 지금 열어 둔 친구들이 같은 마을에 보여요 ─────
-const net={room:null,user:null,ghosts:new Map(),say:'',sayT:0,lastSent:'',sendT:0,names:new Map()};
+const net={room:null,user:null,ghosts:new Map(),say:'',sayT:0,lastSent:'',sendT:0,names:new Map(),ch:1,all:new Map(),p2p:null};
+// ───── 마을 나누기: 한 마을(채널)에 최대 NET_CAP명. 다 차면 다음 번호 마을로 들어가요 ─────
+// 연결 방식(지금은 무료 P2P / Claude)은 netJoin 한 곳만 바꾸면 나중에 서버로 바꿔 끼울 수 있어요
+const NET_CAP=25;
+try{const c=+localStorage.getItem('bv-ch');if(c>0&&c<1000)net.ch=c;}catch(e){}
+net.picked=(()=>{try{return localStorage.getItem('bv-ch-pick')===dKey();}catch(e){return false;}})();
 {const _say=hero.say.bind(hero);hero.say=(t,d,q)=>{_say(t,d,q);if(!q){net.say=String(t).slice(0,40);net.sayT=Date.now();}};}
 const okKind=k=>Object.prototype.hasOwnProperty.call(KINDS,k)?k:'dog',okCol=c=>typeof c==='string'&&/^#[0-9a-fA-F]{6}$/.test(c)?c:'#fff6e8',okArea=a=>Object.prototype.hasOwnProperty.call(AREAS,a)?a:'out';
 const okPose=p=>['stand','sit','lean','watch','sniff','soak','sleep','nap','tea','eat'].includes(p)?p:'stand';
@@ -2288,7 +2293,8 @@ async function resolveNames(){if(!net.user||!net.user.profiles)return;const ids=
   try{const ps=await net.user.profiles(ids);for(const id of ids){const n=ps&&ps[id]&&ps[id].name;if(n)net.names.set(id,String(n).slice(0,10));}for(const g of net.ghosts.values())if(g.c.nm)g.c.nm.textContent=ghostName(g);}catch(e){}}
 // 다른 사람은 함께 쓰는 곳(모두의 마을·캠핑장·꽃집·공방·요리교실)에서만 만나요. 각자의 동네·집·마음 쉼터는 나만의 공간
 const NET_SHARED=new Set(['town','camp','shop','work','cook']);
-function upsertPeer(p){if(!p||p.isMe||p.kind!=='viewer')return;const pr=p.presence||{};if(pr.v!==1){removePeer(p);return;}
+function upsertPeer(p){if(!p||p.isMe||p.kind!=='viewer')return;const pr=p.presence||{};if(pr.v!==1){net.all.delete(p.peer);removePeer(p);return;}
+  (net.pres=net.pres||new Map()).set(p.peer,p);const pch=(pr.ch|0)||1;net.all.set(p.peer,pch);if(pch!==net.ch){removePeer(p);return;}
   let g=net.ghosts.get(p.peer);
   if(g&&(g.k!==okKind(pr.k)||g.col!==okCol(pr.c))){removePeer(p);g=null;}
   if(!g){const c=new Critter({kind:okKind(pr.k),color:okCol(pr.c)},{name:'이웃',id:'peer'});c.ai=false;c.isPeer=true;c.speed=(c.speed||2)*1.15;c._baseSpeed=c.speed;
@@ -2375,23 +2381,42 @@ function peerMenu(c){const g=peerOf(c);if(!g)return;idle=0;const nm=ghostName(g)
   else O.push(follow.c===c?{t:'🛑 같이 걷기 멈추기',f:()=>{closeTalk();stopFollow('같이 걷기를 멈췄어요');}}:{t:'🚶 같이 걷기',f:()=>{closeTalk();startFollow(c);}});
   O.push({t:'닫기',f:closeTalk});
   talkUI(`${nm}님과 함께`,hero.holdMats.length?'들고 있는 꽃을 선물할 수도 있어요.':'무엇을 같이 할까요? 말 없이도 마음은 전해져요.',O);}
-function removePeer(p){const g=net.ghosts.get(p.peer);if(!g)return;g.c.remove();critters.splice(critters.indexOf(g.c),1);net.ghosts.delete(p.peer);}
+function removePeer(p){if(p.gone)net.all.delete(p.peer);const g=net.ghosts.get(p.peer);if(!g)return;if(follow.c===g.c)stopFollow();g.c.remove();critters.splice(critters.indexOf(g.c),1);net.ghosts.delete(p.peer);}
 function updateNet(dt){if(!net.room)return;
   for(const g of net.ghosts.values()){const c=g.c;c.g.visible=c.area===hero.area&&NET_SHARED.has(hero.area);if(!c.dest&&c.netPose){c.pose=c.netPose;if(c.netRy!=null)c.turnTo(c.netRy,dt*6);}}
-  const n=net.ghosts.size;$('netBtn').hidden=!n;$('netN').textContent=n;
+  const n=net.ghosts.size;$('netBtn').hidden=false;$('netN').textContent=n+1;$('netCh').textContent=net.ch;
   if(net.giftT>0)net.giftT-=dt;if(net.emoteT>0)net.emoteT-=dt;followTick(dt);net.sendT-=dt;if(net.sendT>0)return;net.sendT=0.15;
-  const p=hero.g.position,pr={v:1,k:hero.look.kind,c:hero.look.color,n:(save.nick||'').slice(0,10),a:hero.area,x:+p.x.toFixed(2),z:+p.z.toFixed(2),y:+p.y.toFixed(2),r:+hero.g.rotation.y.toFixed(2),p:hero.pose,w:hero.robeOn?1:0,s:net.say,st:net.sayT,...(net.gift&&net.giftT>0?{gf:net.gift}:{}),...(net.emote&&net.emoteT>0?{em:net.emote}:{})};
+  const p=hero.g.position,pr={v:1,k:hero.look.kind,c:hero.look.color,n:(save.nick||'').slice(0,10),a:hero.area,x:+p.x.toFixed(2),z:+p.z.toFixed(2),y:+p.y.toFixed(2),r:+hero.g.rotation.y.toFixed(2),p:hero.pose,w:hero.robeOn?1:0,ch:net.ch,s:net.say,st:net.sayT,...(net.gift&&net.giftT>0?{gf:net.gift}:{}),...(net.emote&&net.emoteT>0?{em:net.emote}:{})};
   const key=JSON.stringify(pr);if(key===net.lastSent)return;net.lastSent=key;net.room.presence(pr).catch(()=>{});}
 // Claude 밖(일반 웹사이트)이나 Claude에서 연결이 안 될 때: 서버 없이 브라우저끼리 바로 연결(P2P)
-async function p2pFallback(){if(net.room)return;try{const T2=await import('https://esm.run/trystero@0.27.0');if(net.room)return;
-  const r=T2.joinRoom({appId:'burnout-village.healing-game'},'lobby-1');const st=r.makeUserState('p',{});net.p2p=r;
+let T2mod=null;
+async function p2pFallback(){if(net.room)return;try{T2mod=T2mod||await import('https://esm.run/trystero@0.27.0');if(net.room)return;net.mode='p2p';await netJoin(net.ch);if(!net.picked)netAutoPick();}catch(e){}}
+// 한 마을 = 한 방. 마을을 옮기면 지금 방에서 나와 새 방에 들어가요
+async function netJoin(ch){net.ch=ch;try{localStorage.setItem('bv-ch',ch);}catch(e){}
+  for(const k of[...net.ghosts.keys()])removePeer({peer:k});net.lastSent='';
+  // Claude 연결은 한 방에서 마을 번호로 나눠 보여줘요: 이미 알고 있는 사람들 중 같은 번호 마을 사람만 다시 그려요
+  if(net.mode!=='p2p'){if(net.pres)for(const p of[...net.pres.values()])upsertPeer(p);return;}
+  net.all.clear();net.pres&&net.pres.clear();
+  try{net.p2p&&net.p2p.leave&&net.p2p.leave();}catch(e){}
+  const r=T2mod.joinRoom({appId:'burnout-village.healing-game'},'village-'+ch);const st=r.makeUserState('p',{});net.p2p=r;
   net.room={presence:async p=>{st.set(p);}};
-  st.onChange((val,info)=>{const id=info&&info.userId;if(!id||info.self)return;if(info.removed||info.online===false||!val||val.v!==1)removePeer({peer:id});else upsertPeer({peer:id,by:null,isMe:false,kind:'viewer',presence:val});});}catch(e){}}
-(async()=>{try{const C=window.claude;if(!C||typeof C.use!=='function'){p2pFallback();return;}const room=await C.use('room');if(!room){p2pFallback();return;}net.room=room;
+  st.onChange((val,info)=>{const id=info&&info.userId;if(!id||info.self||net.p2p!==r)return;if(info.removed||info.online===false||!val||val.v!==1)removePeer({peer:id,gone:true});else upsertPeer({peer:id,by:null,isMe:false,kind:'viewer',presence:val});});}
+function chCount(ch){let n=0;for(const v of net.all.values())if(v===ch)n++;return n;}
+// 들어와서 잠시 살펴보고, 마을이 꽉 찼으면 다음 마을로 (오늘 직접 고른 마을이 있으면 그대로)
+function netAutoPick(){setTimeout(async()=>{if(net.picked)return;let tries=0;
+  while(tries++<40&&chCount(net.ch)>=NET_CAP){if(net.mode==='p2p'){await netJoin(net.ch+1);await new Promise(r=>setTimeout(r,3500));}else{let c=1;while(chCount(c)>=NET_CAP)c++;await netJoin(c);break;}}
+  if(net.mode==='p2p'&&net.ch!==1&&tries<=1){/* 앞 번호 마을에 빈자리가 생겼는지는 다음 접속 때 다시 확인 */}
+  toast(`${net.ch}번 마을에 들어왔어요`,2.2);},3500);}
+async function netMove(ch){if(!net.room||ch===net.ch)return;net.picked=true;try{localStorage.setItem('bv-ch-pick',dKey());}catch(e){}await netJoin(ch);toast(`${ch}번 마을로 왔어요`,2.4);}
+(async()=>{try{const C=window.claude;if(!C||typeof C.use!=='function'){p2pFallback();return;}const room=await C.use('room');if(!room){p2pFallback();return;}net.room=room;net.mode='claude';if(!net.picked)netAutoPick();
   try{net.user=await C.use('user');}catch(e){}
-  room.onPeers(ch=>{for(const p of ch.left)removePeer(p);for(const p of ch.joined)upsertPeer(p);for(const p of ch.updated)upsertPeer(p);},()=>{for(const g of[...net.ghosts.keys()])removePeer({peer:g});net.room=null;$('netBtn').hidden=true;p2pFallback();});}catch(e){p2pFallback();}})();
+  room.onPeers(ch=>{for(const p of ch.left){net.pres&&net.pres.delete(p.peer);removePeer({peer:p.peer,gone:true});}for(const p of ch.joined)upsertPeer(p);for(const p of ch.updated)upsertPeer(p);},()=>{for(const g of[...net.ghosts.keys()])removePeer({peer:g});net.room=null;$('netBtn').hidden=true;p2pFallback();});}catch(e){p2pFallback();}})();
 $('netBtn').addEventListener('click',e=>{e.stopPropagation();idle=0;const L=['안녕!','같이 놀자~','여기 예쁘다','고마워!','따라와~','잘 자~','ㅎㅎㅎ'];
-  talkUI('함께 놀기',`지금 ${net.ghosts.size}명이 같이 있어요. 말풍선으로 인사해 봐요.`,L.map(t=>({t,f:()=>{closeTalk();hero.say(t,2.6);hero.smileT=1.4;}})).concat([{t:'닫기',f:closeTalk}]));});
+  talkUI(`${net.ch}번 마을`,`지금 이 마을에 나까지 ${net.ghosts.size+1}명이 있어요 (최대 ${NET_CAP}명). 말풍선으로 인사하거나, 친구가 있는 마을 번호로 옮겨 갈 수 있어요.`,L.map(t=>({t,f:()=>{closeTalk();hero.say(t,2.6);hero.smileT=1.4;}})).concat([{t:'다른 마을로 옮기기',f:chMenu},{t:'닫기',f:closeTalk}]));});
+function chMenu(){const top=Math.max(5,net.ch+2,...net.all.values()),O=[];
+  for(let c=1;c<=Math.min(top,net.ch+6);c++){if(c===net.ch)continue;const n=net.mode==='claude'?chCount(c):null;O.push({t:`${c}번 마을${n!=null?` (${n}명${n>=NET_CAP?' · 꽉 참':''})`:''}`,f:()=>{closeTalk();if(n!=null&&n>=NET_CAP){toast('그 마을은 꽉 찼어요',2);return;}netMove(c);}});}
+  O.push({t:'닫기',f:closeTalk});
+  talkUI('마을 옮기기',`친구에게 몇 번 마을인지 물어보고 같은 번호로 오면 만날 수 있어요. 지금은 ${net.ch}번 마을이에요.`,O);}
 // ───── 내 집 꾸미기: 가구·소품을 골라 놓고, 끌어서 옮기고, 돌리고, 색 바꾸기 ─────
 const DECO_CAT=[
  {k:'arm',t:'1인 소파',r:0.55,cols:[0xc9d8e6,0xf3c9a8,0xd9c8f3,0xc9efd9,0xf6e6d0]},
