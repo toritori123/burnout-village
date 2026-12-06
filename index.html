@@ -2277,6 +2277,8 @@ const okPose=p=>['stand','sit','lean','watch','sniff','soak','sleep','nap','tea'
 function ghostName(g){return net.names.get(g.by)||g.nick||'이웃';}
 async function resolveNames(){if(!net.user||!net.user.profiles)return;const ids=[...net.ghosts.values()].map(g=>g.by).filter(Boolean);if(!ids.length)return;
   try{const ps=await net.user.profiles(ids);for(const id of ids){const n=ps&&ps[id]&&ps[id].name;if(n)net.names.set(id,String(n).slice(0,10));}for(const g of net.ghosts.values())if(g.c.nm)g.c.nm.textContent=ghostName(g);}catch(e){}}
+// 다른 사람은 함께 쓰는 곳(모두의 마을·캠핑장·꽃집·공방·요리교실)에서만 만나요. 각자의 동네·집·마음 쉼터는 나만의 공간
+const NET_SHARED=new Set(['town','camp','shop','work','cook']);
 function upsertPeer(p){if(!p||p.isMe||p.kind!=='viewer')return;const pr=p.presence||{};if(pr.v!==1){removePeer(p);return;}
   let g=net.ghosts.get(p.peer);
   if(g&&(g.k!==okKind(pr.k)||g.col!==okCol(pr.c))){removePeer(p);g=null;}
@@ -2292,7 +2294,7 @@ function upsertPeer(p){if(!p||p.isMe||p.kind!=='viewer')return;const pr=p.presen
   if(pr.st&&pr.st!==g.st&&typeof pr.s==='string'){g.st=pr.st;if(Date.now()-pr.st<8000)c.say(pr.s.slice(0,40),2.8);}}
 function removePeer(p){const g=net.ghosts.get(p.peer);if(!g)return;g.c.remove();critters.splice(critters.indexOf(g.c),1);net.ghosts.delete(p.peer);}
 function updateNet(dt){if(!net.room)return;
-  for(const g of net.ghosts.values()){const c=g.c;c.g.visible=c.area===hero.area;if(!c.dest&&c.netPose){c.pose=c.netPose;if(c.netRy!=null)c.turnTo(c.netRy,dt*6);}}
+  for(const g of net.ghosts.values()){const c=g.c;c.g.visible=c.area===hero.area&&NET_SHARED.has(hero.area);if(!c.dest&&c.netPose){c.pose=c.netPose;if(c.netRy!=null)c.turnTo(c.netRy,dt*6);}}
   const n=net.ghosts.size;$('netBtn').hidden=!n;$('netN').textContent=n;
   net.sendT-=dt;if(net.sendT>0)return;net.sendT=0.15;
   const p=hero.g.position,pr={v:1,k:hero.look.kind,c:hero.look.color,n:(save.nick||'').slice(0,10),a:hero.area,x:+p.x.toFixed(2),z:+p.z.toFixed(2),y:+p.y.toFixed(2),r:+hero.g.rotation.y.toFixed(2),p:hero.pose,w:hero.robeOn?1:0,s:net.say,st:net.sayT};
