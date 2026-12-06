@@ -509,6 +509,9 @@ let save;
 try{save=sanitize(JSON.parse(localStorage.getItem(SAVE_KEY)));
   if(!localStorage.getItem(SAVE_KEY)){const old=JSON.parse(localStorage.getItem('bv-look'));if(old)save.look=fixLook(old);}
 }catch(e){save=sanitize(null);}
+// 주민 지킴이: 주민 명단을 따로 한 번 더 적어 두고, 저장이 엉뚱하게 줄어서 열리면 되살려요(내가 직접 내보낸 경우는 제외)
+try{const g=JSON.parse(localStorage.getItem('bv-res-guard')||'null');if(g&&Array.isArray(g.list)&&g.list.length>save.residents.length){const have=new Set(save.residents.map(r=>r.id));g.list.forEach(r=>{if(!have.has(r.id)&&save.residents.length<MAX_RES)save.residents.push(r);});save.residents=sanitize({...save,residents:save.residents}).residents;}}catch(e){}
+function resGuard(){try{localStorage.setItem('bv-res-guard',JSON.stringify({at:Date.now(),list:residents.map(c=>({id:c.id,name:c.name,kind:c.look.kind,color:c.look.color}))}));}catch(e){}}
 const prevVisit=save.last;
 
 // ───── 렌더러·장면 ─────
@@ -1926,6 +1929,7 @@ function persist(){
   save.look=hero.look;save.last=Date.now();save.cam={yaw,pitch,dist};
   save.residents=residents.map(c=>({id:c.id,name:c.name,kind:c.look.kind,color:c.look.color,x:+c.g.position.x.toFixed(2),z:+c.g.position.z.toFixed(2)}));
   try{localStorage.setItem(SAVE_KEY,JSON.stringify(save));}catch(e){}
+  resGuard();
 }
 setInterval(persist,5000);
 addEventListener('pagehide',persist);
@@ -4507,11 +4511,14 @@ const VK={db:null,uid:null,ok:false,last:'',busy:false};
 const VK_OK=k=>k==='bv-save'||k==='bv-onb'||k==='bv-stars'||k==='bv-friends'||k==='bv-xmas'||k==='bv-snowman'||k==='bv-look'||k==='bv-seenHelp'||k==='bv-sb-tip'||k==='bv-mindq'||k==='bv-mind-memon'||k.startsWith('bv-craft-');
 function vkSnap(){const o={};try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k&&VK_OK(k)){const v=localStorage.getItem(k);if(v!=null&&v.length<200000)o[k]=v;}}}catch(e){}return o;}
 function vkRef(){return VK.db.collection('data/users/'+VK.uid).doc('village');}
-async function vkPush(force){if(!VK.ok||!gkOn()||VK.busy)return;const o=vkSnap(),js=JSON.stringify(o);if(!force&&js===VK.last)return;if(!o['bv-save'])return;VK.busy=true;
-  try{const at=Date.now();await vkRef().set({at,v:1,keys:o});VK.last=js;try{localStorage.setItem('bv-cloud-at',String(at));}catch(e){}}catch(e){}VK.busy=false;}
+async function vkPush(force){if(!VK.ok||!VK.loaded||!gkOn()||VK.busy)return;const o=vkSnap(),js=JSON.stringify(o);if(!force&&js===VK.last)return;if(!o['bv-save'])return;VK.busy=true;
+  try{// 다른 기기·창에서 더 최근에 보관했다면 덮어쓰지 않아요
+    let cur=null;try{const sn=await vkRef().get();cur=sn&&(typeof sn.data==='function'?sn.data():sn)||null;}catch(e){VK.busy=false;return;}
+    const cat=cur&&Number(cur.at)||0;if(cat>VK.base+1000){VK.busy=false;VK.stale=true;return;}
+    const at=Date.now();await vkRef().set({at,v:1,keys:o});VK.last=js;VK.base=at;try{localStorage.setItem('bv-cloud-at',String(at));}catch(e){}}catch(e){}VK.busy=false;}
 async function vkInit(){try{if(!(window.claude&&claude.use))return;const db=await claude.use('db');if(!db)return;const u=await claude.use('user');const id=u?await u.id():null;if(!id)return;
   VK.db=db;VK.uid=id;VK.ok=true;if(!gkOn())return;
-  let snap=null;const tm=new Promise(r=>setTimeout(()=>r('timeout'),10000));try{snap=await Promise.race([vkRef().get(),tm]);}catch(e){}if(snap==='timeout')snap=null;
+  let snap=null;const tm=new Promise(r=>setTimeout(()=>r('timeout'),10000));try{snap=await Promise.race([vkRef().get(),tm]);}catch(e){return;}if(snap==='timeout')return;// 계정 쪽을 못 읽었으면 아무것도 덮어쓰지 않아요
   const cd=snap&&(typeof snap.data==='function'?snap.data():snap)||null;const cat=cd&&Number(cd.at)||0,lat=Number(localStorage.getItem('bv-cloud-at'))||0;
   const keys=cd&&cd.keys&&typeof cd.keys==='object'?cd.keys:null;
   // 이 기기 저장이 비었거나(업데이트·기기 변경) 계정 쪽이 더 최근이면 → 계정 것으로 되살리고 한 번만 다시 열기
@@ -4520,7 +4527,7 @@ async function vkInit(){try{if(!(window.claude&&claude.use))return;const db=awai
     Object.keys(keys).forEach(k=>{if(VK_OK(k)&&typeof keys[k]==='string')try{localStorage.setItem(k,keys[k]);}catch(e){}});
     try{localStorage.setItem('bv-cloud-at',String(cat));sessionStorage.setItem('bv-vk-restored','1');}catch(e){}
     toast('보관해 둔 내 마을을 불러오는 중…',2);setTimeout(()=>location.reload(),900);return;}
-  VK.last='';vkPush(true);}catch(e){}}
+  VK.loaded=true;VK.base=cat;VK.last=cat?JSON.stringify(vkSnap()):'';if(!cat||lat>=cat)vkPush(!cat);}catch(e){}}
 setTimeout(vkInit,1200);setInterval(()=>vkPush(false),15000);
 document.addEventListener('visibilitychange',()=>{if(document.hidden)vkPush(false);});
 // 멀리 줌아웃할 때 바닥에 깔린 것(연못 물, 텃밭 흙, 길)이 지글지글 깨지지 않게:
@@ -6061,7 +6068,7 @@ panel.addEventListener('click',e=>{
     const r={id:'r'+Date.now(),name:NAMES.find(n=>!used.includes(n))||'친구',kind:pick(Object.keys(KINDS)),color:pick(Object.keys(COLORS))};
     const c=addResident(r,true);c.say('반가워!',2.5);c.jiggle(V(),0.8,null,true);c.task={phase:'do',t:3,age:0};c.faceAt=hero.g.position.clone();
     selRes=c;drawResList();drawResEdit();persist();return;}
-  if(b.id==='resDel'){if(!selRes)return;const c=selRes,i=residents.indexOf(c);c.remove();residents.splice(i,1);critters.splice(critters.indexOf(c),1);refreshCottages();
+  if(b.id==='resDel'){if(!selRes)return;const c=selRes,i=residents.indexOf(c);c.remove();residents.splice(i,1);critters.splice(critters.indexOf(c),1);refreshCottages();resGuard();persist();
     critters.forEach(o=>{if(o.faceAt)o.faceAt=null;});selRes=null;drawResList();drawResEdit();persist();return;}
   if(b.id==='sAuto'){save.settings.auto=!save.settings.auto;drawSet();persist();return;}
   if(b.id==='sKeep'){save.settings.keep=save.settings.keep===false;persist();drawSet();if(save.settings.keep)gkSync(true);if(save.settings.keep)vkPush(true);toast(save.settings.keep?'내 마을을 계정에 보관해요':'이 기기에만 남겨요',1.6);return;}if(b.id==='sBig'||b.id==='sCalm'||b.id==='sLite'){const k={sBig:'big',sCalm:'calm',sLite:'lite'}[b.id];save.settings[k]=!save.settings[k];persist();drawSet();
