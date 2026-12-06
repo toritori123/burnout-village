@@ -316,7 +316,7 @@ html body .pop{z-index:60!important}
 <body class="avC">
 <div class="top">
   <div class="tag" id="placeTag">나의 동네</div>
-  <button class="btn" id="netBtn" type="button" hidden>💬 <span id="netCh">1</span>번 마을 <b id="netN">0</b></button>
+  <button class="btn" id="netBtn" type="button" hidden>💬 <span id="netCh">1</span>번 · <b id="netN">0</b>명</button>
   <button class="btn" id="outBtn" type="button" hidden style="margin-right:auto">밖으로</button>
   <button class="btn" id="decoBtn" type="button" hidden>🏠 꾸미기</button>
   <div class="cap">
@@ -588,6 +588,8 @@ function updateStar(dt){
 }
 scene.fog=new T.Fog(0xf1f6f2,36,85);
 const camera=new T.PerspectiveCamera(40,innerWidth/innerHeight,0.1,160);
+// 스프라이트(말풍선·음표 등)에 광선이 닿을 때 카메라가 비어 있으면 매 프레임 경고가 쏟아져 느려져요 → 기본 카메라를 채워 줘요
+{const _sr=T.Sprite.prototype.raycast;T.Sprite.prototype.raycast=function(r,i){if(!r.camera)r.camera=camera;return _sr.call(this,r,i);};}
 let {yaw,pitch,dist}=save.cam;
 // 카메라: 드래그로 360도 회전. 위로 계속 끌면 카메라가 땅 가까이 내려가 하늘을 올려다봄
 const LOW=0.1;
@@ -5483,7 +5485,7 @@ const isCoffee=()=>tea.kind&&tea.kind.type==='coffee';
 function chooseMenu(cat){const fav=save.prefs.tea,list=cat==='coffee'?COFFEES:TEAS;
   teaText(cat==='coffee'?'어떤 커피를 마실까?':'어떤 차를 마실까?',cat==='coffee'?'커피스틱을 톡 뜯어서 타 마셔요.':'마시고 싶은 차를 골라 보세요.',
     [{t:'차',sel:cat!=='coffee',f:()=>{SFX.tap();chooseMenu('tea');}},{t:'커피',sel:cat==='coffee',f:()=>{SFX.tap();chooseMenu('coffee');}},
-     ...list.map(x=>({t:x.k+(x.k===fav?' ♡':''),f:()=>{SFX.tap();tea.kind=x;teaStep(x.type==='coffee'?'stick':'leaves');}}))]);}
+     ...list.map(x=>({t:x.k,f:()=>{SFX.tap();tea.kind=x;teaStep(x.type==='coffee'?'stick':'leaves');}}))]);}
 // 손을 뗐을 때: 원하는 만큼만 채우고 다음으로 넘어갈 수 있게
 function teaOffer(){const st=tea.step;
   if(st==='water'&&tea.potFill>=0.25)teaText('물 붓기',tea.potFill>=1?'주전자가 가득 찼어요.':'더 부어도 되고, 이만큼만 부어도 괜찮아요.',[{t:'이제 우려 볼래',f:()=>teaStep('steep')}]);
