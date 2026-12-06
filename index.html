@@ -2148,18 +2148,25 @@ function ringBowl(){if(bowlCd>0)return;bowlCd=3;
     {const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=f0*4.2;g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(0.004,t+0.002);g.gain.exponentialRampToValueAtTime(0.0001,t+0.25);o.connect(g);g.connect(out);o.start(t);o.stop(t+0.3);}});
   TOWN.rings.forEach((r,i)=>{r.userData.t=-i*0.6;});}
 // ───── 안내 모아 ─────
+// 안내 모아: 누를 때마다 인사도, 장소 설명도 조금씩 다르게 (같은 말 되풀이하지 않기)
+const GUIDE_TIPS={
+  '꽃집':['꽃집을 누르면 안으로 들어가요. 양동이에서 꽃을 고르면 봄이 사장님이 꽃다발로 묶어 줘요','밖에서 딴 꽃을 들고 꽃집에 가 봐요. 예쁘게 묶어서 친구한테 선물할 수 있어요','꽃다발은 주민한테 주면 엄청 좋아해요. 좋아하는 색이면 더더욱!'],
+  '온천':['온천을 누르면 탈의실에서 가운으로 갈아입고 탕에 들어가요. 나올 땐 원래 옷으로 갈아입어요','탕 가장자리에 기대 앉아서 김 올라오는 거 보면 머리가 맑아져요','친구랑 같이 들어가면 나란히 앉을 수 있어요. 자리 여러 개 있어요~'],
+  '낚시터':['마을 왼쪽 아래 호수의 나무 잔교를 누르면 끝에 앉아 낚싯대를 드리워요. 찌가 쏙 들어가면 당겨요!','잔교엔 세 명까지 나란히 앉을 수 있어요. 같이 낚시하면 더 재밌어요','잡은 물고기는 도감에 모여요. 아직 못 본 물고기도 있을걸요?'],
+  '마음 쉼터':['마음 쉼터에선 생각 점검, 호흡 명상, 몸 훑어보기 같은 마음 연습을 혼자 해 볼 수 있어요. 적은 글은 어디로도 보내지지 않아요','머리가 복잡한 날엔 쉼터에서 호흡 연습 하나만 해 봐요. 3분이면 돼요','쉼터 음악이 참 포근해요. 그냥 앉아만 있다 와도 괜찮아요'],
+  '요리교실':['요리교실에서 마들렌 선생님이랑 레터링 케이크를 만들 수 있어요','크림 색을 섞어서 케이크에 글씨를 써 봐요. 생일인 주민한테 주면 감동이에요'],
+  '공방':['공방에선 도토 선생님이랑 말랑 슬라임을 만들거나 꽃꽂이를 할 수 있어요','슬라임 조물조물하는 소리, 은근 마음이 편해져요. 한번 해 봐요'],
+  '싱잉볼':['정자에 앉아 있으면 싱잉볼이 은은하게 울려요. 다시 누르면 한 번 더 울려요','싱잉볼 소리가 다 사라질 때까지 눈 감고 들어 봐요'],
+  '집에 갈래':['남쪽 끝 "우리 동네로" 표지판을 누르면 집 동네로 돌아가요','지도를 눌러도 집으로 바로 갈 수 있어요']};
+const GUIDE_HI=['모두의 마을에 온 걸 환영해요! 궁금한 곳이 있어요?','또 왔네요! 오늘은 어디 가 볼까요?','오늘 날씨 좋죠? 어디 안내해 줄까요?','천천히 둘러봐요. 궁금한 데 있으면 물어봐요~','오늘 하루는 어땠어요? 쉬어 갈 곳 알려 줄게요'];
+const GUIDE_CHAT=['저는 마을 구석구석 다 알아요. 비밀 장소도요… 그건 다음에!','분수 소리 들으면서 벤치에 앉아 있으면 시간 가는 줄 몰라요','오늘도 와 줘서 고마워요. 여기선 아무것도 안 해도 괜찮아요','저 나무 아래 그늘이 낮잠 자기 딱 좋아요','밤에 오면 마을 불빛이 정말 예뻐요'];
+const gSeen={};function gPick(k,arr){const n=arr.length,i=(gSeen[k]=((gSeen[k]??Math.floor(Math.random()*n))+1)%n);return arr[i];}
 function guideTalk(){const c=guide;talking=c;idle=0;if(auto)setAuto(false);c.dest=null;c.task={phase:'do',t:999,age:0};c.pose='stand';c.faceAt=hero.g.position.clone();c.smileT=1.6;hero.faceAt=c.g.position.clone();
-  const tip=(t)=>()=>talkUI(c.name,t,[{t:'고마워!',f:()=>{c.smileT=1.6;closeTalk();}}]);
-  talkUI(c.name,'모두의 마을에 온 걸 환영해요! 궁금한 곳이 있어요?',[
-    {t:'꽃집',f:tip('꽃집을 누르면 안으로 들어가요. 양동이에서 꽃을 고르거나 밖에서 딴 꽃을 가져가면 봄이 사장님이 꽃다발로 묶어 줘요')},
-    {t:'온천',f:tip('온천을 누르면 탈의실에서 가운으로 갈아입고 탕에 들어가요. 탕에서 나오면 탈의실에서 원래 옷으로 갈아입어요')},
-    {t:'낚시터',f:tip('마을 왼쪽 아래 호수에 나무 잔교가 있어요. 잔교를 누르면 끝에 앉아 낚싯대를 드리워요. 찌가 쏙 들어가면 당겨요! 잡은 물고기는 도감에 기록돼요')},
-    {t:'🎪 축제는 언제 해?',f:()=>{closeTalk();if(fest.on){c.say(`지금 축제 중이에요! ${festLeft()}분 남았어요`,2.6);return;}c.say('매일 밤 8시에 10분 동안 열려요. 그때 다 같이 모여요~',3);}},
-    {t:'마음 쉼터',f:tip('마음 쉼터에서는 생각 점검, 호흡 명상, 몸 훑어보기 같은 마음 연습을 혼자 해 볼 수 있어요. 적은 글은 어디로도 보내지지 않아요')},
-    {t:'요리교실',f:tip('요리교실에서 마들렌 선생님이랑 반죽부터 굽고, 생크림 바르고, 색 섞어서 레터링 케이크를 만들 수 있어요')},
-    {t:'공방',f:tip('공방에선 도토 선생님이랑 말랑 슬라임을 만들거나 꽃꽂이를 할 수 있어요. 탁자를 눌러 봐요')},
-    {t:'싱잉볼',f:tip('정자에 앉아 있으면 싱잉볼이 은은하게 울려요. 다시 누르면 한 번 더 울려요')},
-    {t:'집에 갈래',f:tip('남쪽 끝 "우리 동네로" 표지판을 누르면 집 동네로 돌아가요')}]);}
+  const menu=(hi)=>{const O=Object.keys(GUIDE_TIPS).map(k=>({t:k,f:()=>{c.smileT=1.4;talkUI(c.name,gPick(k,GUIDE_TIPS[k]),[{t:'다른 곳도 알려 줘',f:()=>menu('또 궁금한 데 있어요?')},{t:'고마워!',f:()=>{c.smileT=1.6;closeTalk();}}]);}}));
+    O.splice(4,0,{t:'축제는 언제 해?',f:()=>{talkUI(c.name,fest.on?`지금 축제 중이에요! ${festLeft()}분 남았어요. 무대 앞으로 가 봐요~`:'매일 밤 8시에 10분 동안 열려요. 그때 다 같이 모여요~',[{t:'다른 곳도 알려 줘',f:()=>menu('또 궁금한 데 있어요?')},{t:'고마워!',f:closeTalk}]);}});
+    O.push({t:'그냥 수다 떨기',f:()=>{talkUI(c.name,gPick('chat',GUIDE_CHAT),[{t:'또 얘기해 줘',f:()=>O[O.length-1].f()},{t:'고마워!',f:closeTalk}]);}});
+    talkUI(c.name,hi,O);};
+  menu(gPick('hi',GUIDE_HI));}
 // ───── 동네 오가기 ─────
 let inTown=false;
 function goTown(){if(inTown||indoor)return;fadeDo(()=>{heroReset();inTown=true;hero.leaveBed&&0;hero.task=null;hero.dest=null;hero.pose='stand';hero.area='town';hero.g.position.copy(TOWN.signHome).add(V(0,0,-0.8));hero.g.rotation.y=Math.PI;
