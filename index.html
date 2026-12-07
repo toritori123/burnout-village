@@ -2377,11 +2377,11 @@ function sendEmote(c,k){const cp=c.g.position,p=hero.g.position,d=Math.hypot(p.x
   doAt(hero,cp.x+(p.x-cp.x)/d*close,cp.z+(p.z-cp.z)/d*close,'stand',1.2,{face:cp.clone(),start:go});}
 // 같이 걷기: 친구 옆에 붙어서 따라가요 (땅을 누르거나 다른 걸 하면 멈춰요)
 const follow={c:null,dest:null,t:0};
-function startFollow(c){if(hero.seat||hero.inSpring||hero.onPier||hero.hop){toast('자리에서 일어난 뒤에 같이 걸어요',2);return;}follow.c=c;follow.dest=null;follow.t=0;hero.task=null;toast(`🚶 ${ghostName(peerOf(c)||{})}님과 같이 걷는 중이에요 · 땅을 누르면 멈춰요`,3);hero.say('같이 가자~',2);}
+function startFollow(c){if(hero.seat||hero.inSpring||hero.onPier||hero.hop){toast('자리에서 일어난 뒤에 같이 걸어요',2);return;}follow.c=c;follow.dest=null;follow.t=0;follow.side=0;hero.task=null;toast(`🚶 ${ghostName(peerOf(c)||{})}님과 같이 걷는 중이에요 · 땅을 누르면 멈춰요`,3);hero.say('같이 가자~',2);}
 function stopFollow(msg){if(!follow.c)return;follow.c=null;follow.dest=null;if(msg)toast(msg,2);}
 function followTick(dt){const c=follow.c;if(!c)return;if(!peerOf(c)||c.area!==hero.area||!c.g.visible){stopFollow('같이 걷기를 마쳤어요');return;}
   if(hero.task||hero.seat||hero.hop||(hero.dest&&follow.dest&&hero.dest!==follow.dest)){stopFollow();return;}
-  if((follow.t-=dt)>0)return;follow.t=0.25;const cp=c.g.position,r=c.g.rotation.y,side=V(Math.cos(r),0,-Math.sin(r)),tp=cp.clone().addScaledVector(side,0.95).addScaledVector(V(Math.sin(r),0,Math.cos(r)),-0.25);
+  if((follow.t-=dt)>0)return;follow.t=0.25;const cp=c.g.position,r=c.g.rotation.y,side=V(Math.cos(r),0,-Math.sin(r)),sd=(follow.side=follow.side||(side.dot(V(hero.g.position.x-cp.x,0,hero.g.position.z-cp.z))>=0?1:-1)),tp=cp.clone().addScaledVector(side,1.2*sd);
   const d=tp.distanceTo(hero.g.position);if(d>0.35){follow.dest=V(tp.x,0,tp.z);hero.dest=follow.dest;hero.path=null;hero.speed=Math.max(hero._spd0||(hero._spd0=hero.speed),Math.min(6,d*1.2));}else{hero.faceAt=null;hero.turnTo&&hero.turnTo(r,dt*4);}}
 // 옆에 앉기: 친구가 앉은 곳(벤치·온천·잔교·모닥불) 바로 옆 빈자리로
 function sitBeside(c){const cp=c.g.position.clone();
