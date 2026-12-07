@@ -3605,7 +3605,11 @@ const HOBBY=['구름 구경','낮잠','산책','노래 흥얼거리기','별 보
 const FR_STORY={
  '콩이':['사실 나 처음 이 마을 왔을 때 길을 엄청 헤맸어. 그때 안내 모아가 떡볶이를 사 줬거든. 그래서 떡볶이가 좋아.','나는 바쁜 게 좋은 줄 알았는데, 여기 와서 처음으로 아무것도 안 하는 날을 보내 봤어. 생각보다 괜찮더라.','너랑 있으면 말을 안 해도 편해. 그게 진짜 친구인 것 같아.','언젠가 우리 둘이 캠핑 가서 밤새 별 세어 보자. 약속!'],
  '솜이':['나 원래 겁이 많아. 천둥 치는 밤엔 이불 속에 쏙 들어가 있어.','솜사탕 좋아하는 이유? 입에 넣으면 사르르 없어지잖아. 걱정도 그랬으면 좋겠어서.','나 요즘 구름 보는 게 제일 좋아. 아무 생각 안 해도 되거든.','힘든 날엔 나한테 와. 아무 말 안 하고 옆에 있어 줄게.']};
-const FR_STORY_GEN=['요즘 나는 {h}에 빠져 있어. 마음이 몽글몽글해져.','어릴 때부터 {s}만 보면 기분이 좋아지더라.','가끔은 잘하고 싶은 마음 때문에 지칠 때가 있어. 너도 그래?','너랑 친해져서 이 마을이 더 좋아졌어.'];
+const FR_STORY_GEN=['요즘 나는 {h}에 빠져 있어. 하고 있으면 시간 가는 줄 몰라.','어릴 때부터 {s}만 보면 기분이 좋아지더라.','가끔은 잘하고 싶은 마음 때문에 지칠 때가 있어. 너도 그래?','너랑 친해져서 이 마을이 더 좋아졌어.',
+  '나 예전엔 하루 계획을 엄청 빽빽하게 세웠거든. 요즘은 하나만 적어. 그래도 하루가 잘 가더라.','어제 길 가다가 처음 보는 꽃 봤어. 이름은 모르는데 그냥 예뻤어.',
+  '나 사실 사람 많은 데 가면 좀 지쳐. 그래서 다녀오면 꼭 혼자 쉬는 시간 가져.','비 오는 날 창문에 빗방울 경주시키는 거 해 봤어? 내 빗방울이 맨날 져.',
+  '처음 이 마을 왔을 때 아무도 몰라서 좀 쓸쓸했어. 근데 매일 같은 벤치에 앉다 보니까 인사하는 친구가 생기더라.','나 요즘 {s} 먹을 때 휴대폰 안 보고 먹어 보는 중이야. 맛이 더 잘 느껴져.',
+  '어릴 때 숨바꼭질하다가 숨은 채로 잠든 적 있어. 다들 나 찾느라 난리 났대.','오늘 아침엔 이불 속에서 오 분만 더 있었어. 그 오 분이 제일 좋았어.'];
 function frLoad(){try{return JSON.parse(localStorage.getItem(FR_KEY)||'{}')||{};}catch(e){return{};}}
 function frSave(F){try{localStorage.setItem(FR_KEY,JSON.stringify(F));}catch(e){}}
 function frKey(c){return c.isGuide?'guide':c.isFlorist?'florist':c.isTeacher?'teacher':c.isChef?'chef':(c.id||c.name);}
@@ -3622,8 +3626,8 @@ function frDay(){return dKey();}
 // (점수·하트는 보여 주지 않아요. 친해지는 건 조용히, 자연스럽게)
 // 친구 메뉴: 대화창에 친해지기 선택지를 더함
 function frMenu(c){const r=frGet(c),T=frTaste(c),today=frDay(),opts=[];
-  opts.push({t:'💬 이야기 들려줘',f:()=>{const S=FR_STORY[c.name]||FR_STORY_GEN.map(x=>x.replace('{h}',T.hobby).replace('{s}',T.snack));
-    if(r.storyDay===today){talkUI(c.name,pick(['오늘은 수다 많이 떨었다~ 내일 또 얘기해 줄게!','음… 오늘은 그냥 같이 있어도 좋아.']),[{t:'좋아!',f:closeTalk}]);return;}
+  // 이야기는 하루 한 번: 이미 들었으면 선택지 자체를 숨겨서 같은 말이 되풀이되지 않게
+  if(r.storyDay!==today)opts.push({t:'💬 이야기 들려줘',f:()=>{const S=(FR_STORY[c.name]||[]).concat(FR_STORY_GEN.map(x=>x.replace('{h}',T.hobby).replace('{s}',T.snack)));
     const i=(r.told||0)%S.length;const F=frLoad(),k=frKey(c);F[k]=Object.assign(r,{told:(r.told||0)+1,storyDay:today});frSave(F);
     talkUI(c.name,S[i],[{t:'들려줘서 고마워',f:()=>{frAdd(c,1);c.smileT=1.8;closeTalk();}}]);}});
   if(r.snack!==today)opts.push({t:'🍪 간식 나눠 주기',f:()=>{const fav=Math.random()<0.5;const s=fav?T.snack:pick(SNACKS.filter(x=>x!==T.snack));const F=frLoad(),k=frKey(c);F[k]=Object.assign(frGet(c),{snack:today});frSave(F);
