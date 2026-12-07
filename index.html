@@ -3715,7 +3715,8 @@ function lpStart(){if(LP.on)return;LP.on=true;LP.bar=0;const prog=[[57,60,64],[5
   bar();LP.iv=setInterval(bar,2400);}
 function lpStop(){LP.on=false;clearInterval(LP.iv);LP.iv=null;}
 // 소품을 누르면 먼저 그 앞까지 걸어가서, 마주 보고 사용해요
-function vdUse(r){if(!visit.on)return;if(r.type==='hammock'&&VD.ham){leaveSeat(hero);VD.ham=false;return;}
+function hamOff(){if(!VD.ham&&!VD.hamQ)return;VD.ham=false;VD.hamQ=null;hero.g.quaternion.identity();if(VD.hamO){hero.g.rotation.y=room.rotation.y+VD.hamO.rotation.y;VD.hamO.rotation.z=0;}if(hero.pose==='bed')hero.pose='stand';}
+function vdUse(r){if(!visit.on)return;if(r.type==='hammock'&&VD.ham){const P=VD.hamP&&VD.hamP.clone();hamOff();leaveSeat(hero);if(P)hero.g.position.set(P.x,P.y,P.z);return;}
   const P=r.o.getWorldPosition(new T.Vector3()),C=room.localToWorld(V(0,0,0)),d=V(C.x-P.x,0,C.z-P.z).normalize(),near=r.type==='hammock'?1.1:0.95,tx=P.x+d.x*near*RS,tz=P.z+d.z*near*RS;
   if(hero.seat&&!VD.ham)leaveSeat(hero);
   if(Math.hypot(hero.g.position.x-tx,hero.g.position.z-tz)<0.5*RS){hero.faceAt=V(P.x,0,P.z);vdDo(r);return;}
@@ -3733,7 +3734,9 @@ function vdDo(r){const c=visit.c,o=r.o;if(!visit.on)return;const say=(s,d=2.2)=>
    case 'fruit':{sfx((ac,t)=>{nz(t,0.08,1800,1,0.02);nz(t+0.09,0.07,1500,1,0.015);});me(pick(['아삭!','달다~','새콤해!']),1.6);break;}
    case 'hammock':{// 해먹에 폴짝 올라가 누워서 흔들흔들 (해먹을 다시 누르거나 바닥을 누르면 내려와요)
      const W=o.localToWorld(V(0,0.86,0)),ry=room.rotation.y+o.rotation.y;hero.task={phase:'do',t:99999,age:0};
-     hero.hop={a:hero.g.position.clone(),b:V(W.x,W.y,W.z),t:0,dur:0.8,h:0.35,face:ry,cb:()=>{hero.seat={b:{x:W.x,z:W.z,ry},y:W.y};hero.pose='nap';VD.ham=true;VD.hamO=o;
+     hero.hop={a:hero.g.position.clone(),b:V(W.x,W.y,W.z),t:0,dur:0.8,h:0.35,face:ry,cb:()=>{const sc=hero.g.scale.y,head=V(1,0,0).applyQuaternion(o.getWorldQuaternion(new T.Quaternion())).setY(0).normalize(),up=V(0,1,0),x=V().crossVectors(head,up);
+       VD.hamQ=new T.Quaternion().setFromRotationMatrix(new T.Matrix4().makeBasis(x,head,up));VD.hamP=V(W.x,W.y+0.3*sc,W.z).addScaledVector(head,-0.95*sc);
+       hero.seat={b:{x:W.x,z:W.z,ry},y:VD.hamP.y};hero.pose='bed';VD.ham=true;VD.hamO=o;
        me(pick(['흔들흔들~ 잠 온다','하아… 너무 편하다']),2.4);setTimeout(()=>{if(VD.ham)say(pick(['거기 누우면 5분 만에 잠들어','푹 쉬다 가~']),2.4);},2200);}};break;}
    case 'mobile':{VD.spinBoost=2.5;sfx((ac,t)=>{[0,0.18,0.36,0.54].forEach((d,i)=>tone(t+d,[1319,1568,1760,2093][i],0.01,1.4));});me('구름이 빙글빙글~',1.8);break;}
    case 'moon':{sfx((ac,t)=>tone(t,880,0.012,1.6));me('달빛 조명 예쁘다',1.8);break;}
@@ -3749,7 +3752,9 @@ function vdDo(r){const c=visit.c,o=r.o;if(!visit.on)return;const say=(s,d=2.2)=>
    case 'memo':{closeTalk&&closeTalk(true);talkUI('탁자 위 메모',`"${r.memo}"`,[{t:'귀엽다',f:()=>{closeTalk(true);say(pick(['아 그거? 그 정도면 충분하더라.','다 못 해도 괜찮아. 적어 두는 게 좋아서.']),2.6);}}]);break;}
    case 'photo':{closeTalk&&closeTalk(true);talkUI(c.name,r.line,[{t:'응 그때 좋았다',f:()=>{closeTalk(true);c.smileT=2.4;hero.smileT=2;}}]);break;}
    default:{say('편하게 구경해~',1.8);}}}
-function vdUseTick(dt,t){if(VD.ham){if(!hero.seat||!visit.on){VD.ham=false;if(VD.hamO)VD.hamO.rotation.z=0;}else{VD.wob=VD.hamO;VD.wobT=1;}}
+function vdUseTick(dt,t){if(VD.ham){if(!hero.seat||!visit.on){hamOff();}
+    else{VD.wob=VD.hamO;VD.wobT=1;// 해먹에 누운 자세: 몸을 눕혀 해먹 길이 방향으로, 해먹과 같이 살랑살랑
+      if(VD.hamQ){hero.g.quaternion.copy(VD.hamQ).multiply(new T.Quaternion().setFromAxisAngle(V(0,1,0),Math.sin(t*1.6)*0.08));hero.g.position.copy(VD.hamP);hero.pose='bed';}}}
   if(VD.wob&&VD.wobT>0){VD.wobT-=dt;VD.wob.rotation.z=Math.sin(t*9)*0.06*Math.min(1,VD.wobT);if(VD.wobT<=0)VD.wob.rotation.z=0;}
   if(VD.roll&&VD.rollT>0){VD.rollT-=dt;VD.roll.position.x+=dt*0.4;VD.roll.rotation.z-=dt*4;}
   if(VD.spin&&VD.spin.geometry&&LP.on)VD.spin.rotation.y+=dt*3;if(VD.spinBoost>0){VD.spinBoost-=dt;if(VD.spin)VD.spin.rotation.y+=dt*2;}
@@ -3773,7 +3778,7 @@ function vdBuild(c){vdClear();const g=new T.Group();g.userData.noOcc=true;room.a
      vdReg(ph,'photo',{line:K[0][1]});}}
   VD.rug=null;room.traverse(o=>{if(!VD.rug&&o.isMesh&&o.geometry&&o.geometry.type==='CylinderGeometry'&&o.position.x===0.4&&o.position.z===0.5)VD.rug=o;});
   if(VD.rug){VD.rugC=VD.rug.material.color.getHex();VD.rug.material.color.set(c.look&&c.look.color||0xffd9df).lerp(new T.Color(0xffffff),0.35);}}
-function vdClear(){vdUnreg();if(VD.ham){VD.ham=false;hero.seat=null;hero.pose='stand';}if(VD.bed){VD.bed.visible=true;VD.bed=null;}if(VD.g){room.remove(VD.g);VD.g.traverse(o=>{if(o.geometry)o.geometry.dispose();});VD.g=null;}(VD.wall||[]).forEach(([pn,o])=>pn.remove(o));VD.wall=[];VD.spin=null;if(VD.rug&&VD.rugC!=null){VD.rug.material.color.setHex(VD.rugC);VD.rug=null;}}
+function vdClear(){vdUnreg();if(VD.ham||VD.hamQ){hamOff();hero.seat=null;}if(VD.bed){VD.bed.visible=true;VD.bed=null;}if(VD.g){room.remove(VD.g);VD.g.traverse(o=>{if(o.geometry)o.geometry.dispose();});VD.g=null;}(VD.wall||[]).forEach(([pn,o])=>pn.remove(o));VD.wall=[];VD.spin=null;if(VD.rug&&VD.rugC!=null){VD.rug.material.color.setHex(VD.rugC);VD.rug=null;}}
 function vdTick(dt){vdUseTick(dt,performance.now()/1000);if(VD.spin)VD.spin.rotation.y+=dt*(VD.spin.geometry?2.2:0.25);}
 const VTALK={'책 읽기':['요즘 읽는 책이 너무 재밌어서 밤새 읽었어','저 의자가 내 최애 자리야. 책 읽다 잠들기도 해'],'그림 그리기':['이건 지난주에 그린 그림이야. 우리 마을 하늘!','물감 냄새 맡으면 마음이 편해져'],'요리':['오늘 구운 빵 냄새 나지? 하나 먹어 봐','요리할 때 제일 나다운 것 같아'],'낮잠':['저 해먹에 누우면 5분 만에 잠들어','오늘은 낮잠 두 번 잤어. 헤헤'],'구름 구경':['저 구름 모빌 내가 만든 거야','망원경으로 구름 모양 보는 게 취미야'],'별 보기':['밤마다 저 망원경으로 별 봐. 같이 볼래?','천장 전구 별처럼 반짝이지?'],'노래 흥얼거리기':['레코드판 소리가 따뜻해서 좋아','기타 조금 칠 줄 알아. 나중에 들려줄게'],'산책':['저 지도에 내가 걸은 길 다 표시해 뒀어','산책 다녀오면 화분 물 주는 게 루틴이야'],'꽃 손질':['꽃마다 물 주는 양이 다 달라','오늘 들어온 꽃이 제일 예뻐'],'나무 깎기':['저 작은 인형들 다 내가 깎았어','나무 냄새 좋지?']};
 function visitHouse(c){gcDay('친구 집 놀러가기');try{memSet(c,'visit');}catch(e){}warp('house');setTimeout(()=>{if(!indoor||indoorKind!=='house')return;visit.on=true;visit.c=c;const th=VTHEME[frTaste(c).fl];visit.orig=[];
@@ -3782,7 +3787,7 @@ function visitHouse(c){gcDay('친구 집 놀러가기');try{memSet(c,'visit');}c
     c._vOrig={area:c.area,pos:c.g.position.clone(),inHouse:c.inHouse};c.task=null;c.dest=null;c.inHouse=false;c.g.visible=true;c.area='in';c.g.scale.setScalar(0.72);c.campLock=true;const sp=V(IX+1.3*RS,0,IZ-1.65*RS);c.g.position.copy(sp);doAt(c,sp.x,sp.z,'stand',99999,{face:V(IX+1.3*RS,0,IZ)});
     doAt(hero,IX+1.3*RS,IZ+0.45*RS,'sit',99999,{face:V(IX+1.3*RS,0,IZ-0.6*RS),start:()=>{c.say(pick(['어서 와! 차 한잔 할래?','우리 집 어때? 헤헤','편하게 앉아~']),2.6);frAdd(c,4);
       setTimeout(()=>talkUI(c.name,`${c.name}네 집이에요. ${frTaste(c).hobby} 좋아하는 게 집 곳곳에 보여요.`,[{t:'👀 집 구경하기',f:()=>{closeTalk(true);const L=VTALK[frTaste(c).hobby]||['편하게 둘러봐~'];c.say(pick(L),3);setTimeout(()=>talkUI(c.name,pick(L),[{t:'멋지다!',f:()=>{closeTalk(true);c.smileT=1.5;c.say('헤헤 고마워',2);}}]),300);}},{t:'☕ 차 마시며 이야기',f:()=>{closeTalk(true);const S=FR_STORY[c.name]||FR_STORY_GEN.map(x=>x.replace('{h}',frTaste(c).hobby).replace('{s}',frTaste(c).snack));talkUI(c.name,pick(S),[{t:'좋다…',f:()=>{closeTalk(true);c.say('또 와!',2);}}]);}},{t:'🏠 이제 갈게',f:()=>{closeTalk(true);endVisit();}}]),2400);}});},2600);}
-function endVisit(){if(!visit.on)return;visit.on=false;try{vdClear();}catch(e){}visit.orig.forEach(q=>{q.m.color.setHex(q.c);if(q.e!==null&&q.m.emissive)q.m.emissive.setHex(q.e);});decoG.visible=true;if((function(){try{return homeArr!==undefined}catch(e){return false}})()&&homeArr)homeArr.visible=true;$('placeTag').hidden=true;$('decoBtn').hidden=false;
+function endVisit(){if(!visit.on)return;visit.on=false;try{$('placeTag').textContent=inTown?'모두의 마을':inCamp?'캠핑장':'나의 동네';}catch(e){}try{vdClear();}catch(e){}visit.orig.forEach(q=>{q.m.color.setHex(q.c);if(q.e!==null&&q.m.emissive)q.m.emissive.setHex(q.e);});decoG.visible=true;if((function(){try{return homeArr!==undefined}catch(e){return false}})()&&homeArr)homeArr.visible=true;$('placeTag').hidden=true;$('decoBtn').hidden=false;
   const c=visit.c;if(c&&c._vOrig){c.g.scale.setScalar(1);c.area=c._vOrig.area;c.g.position.copy(c._vOrig.pos);c.campLock=false;c.task=null;c._vOrig=null;}hero.task=null;hero.pose='stand';c&&c.say('조심히 가~ 또 놀러 와!',2.4);}
 
 const frBtn=document.createElement('button');frBtn.type='button';frBtn.textContent='🧡';frBtn.setAttribute('aria-label','친구 목록');frBtn.style.cssText='position:fixed;left:12px;top:calc(env(safe-area-inset-top,0px) + 190px);width:54px;height:54px;border-radius:50%;border:0;background:rgba(255,252,246,.95);box-shadow:0 4px 14px rgba(80,90,60,.18);font-size:24px;z-index:6;display:none';document.body.appendChild(frBtn);frBtn.addEventListener('pointerdown',e=>e.stopPropagation());
@@ -5029,7 +5034,7 @@ const HST=hsLoad();function hsSave(){try{localStorage.setItem(HST_KEY,JSON.strin
 HST.seen=HST.seen||{};HST.rd=HST.rd||{};if(HST.day!==dKey()){HST.day=dKey();HST.n=0;HST.mood=false;HST.rain=false;HST.promise=null;}
 const jo=(n,a,b)=>{const ch=String(n).charCodeAt(String(n).length-1);return n+((ch>=0xAC00&&ch<=0xD7A3&&(ch-0xAC00)%28)?a:b);};
 // 함께한 일 기록: 같은 곳에서 같은 걸 하고 있었을 때만
-let memT=0;function memTick(dt){if((memT-=dt)>0)return;memT=3;
+let memT=0;function memTick(dt){if((memT-=dt)>0)return;memT=3;try{const pt=$('placeTag');if(!indoor&&!visit.on&&/네 집$/.test(pt.textContent))pt.textContent=inTown?'모두의 마을':inCamp?'캠핑장':'나의 동네';}catch(e){}
   const near=(q,r)=>q.area===hero.area&&q.g.position.distanceTo(hero.g.position)<r;
   for(const q of residents){if(hero.inSpring&&q.inSpring&&near(q,9))memSet(q,'spring');
     if(fsh&&fsh.on&&near(q,8))memSet(q,'fish');
