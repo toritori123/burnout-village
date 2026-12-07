@@ -2473,9 +2473,9 @@ function updateNet(dt){if(!net.room)return;
   const key=JSON.stringify(pr);if(key===net.lastSent)return;net.lastSent=key;net.room.presence(pr).catch(()=>{});}
 // Claude 밖(일반 웹사이트)이나 Claude에서 연결이 안 될 때: 서버 없이 브라우저끼리 바로 연결(P2P)
 let T2mod=null;
-async function p2pFallback(){if(net.room)return;try{T2mod=T2mod||await import('https://esm.run/trystero@0.27.0');if(net.room)return;net.mode='p2p';await netJoin(net.ch);if(!net.picked)netAutoPick();}catch(e){}}
+async function p2pFallback(){if(net.room)return;try{T2mod=T2mod||await import('https://esm.run/trystero@0.27.0');if(net.room)return;net.mode='p2p';await netJoin(net.ch);lobbyJoin();if(!net.picked)netAutoPick();}catch(e){}}
 // 한 마을 = 한 방. 마을을 옮기면 지금 방에서 나와 새 방에 들어가요
-async function netJoin(ch){net.ch=ch;try{localStorage.setItem('bv-ch',ch);}catch(e){}
+async function netJoin(ch){net.ch=ch;try{lobbyPub();}catch(e){}try{localStorage.setItem('bv-ch',ch);}catch(e){}
   for(const k of[...net.ghosts.keys()])removePeer({peer:k});net.lastSent='';
   // Claude 연결은 한 방에서 마을 번호로 나눠 보여줘요: 이미 알고 있는 사람들 중 같은 번호 마을 사람만 다시 그려요
   if(net.mode!=='p2p'){if(net.pres)for(const p of[...net.pres.values()])upsertPeer(p);return;}
@@ -2488,7 +2488,12 @@ async function netJoin(ch){net.ch=ch;try{localStorage.setItem('bv-ch',ch);}catch
 const NET_SOFT=30;
 function pickCh(){let top=0;for(const v of net.all.values())top=Math.max(top,v);for(let c=1;c<=top;c++)if(chCount(c)<NET_CAP)return c;
   let best=0,bn=1e9;for(let c=1;c<=top;c++){const n=chCount(c);if(n<NET_SOFT&&n<bn){bn=n;best=c;}}return best||top+1;}
-function chCount(ch){let n=0;for(const v of net.all.values())if(v===ch)n++;return n;}
+// 다른 마을 인원 알기: 모두가 '마을 게시판' 방에 내 마을 번호만 살짝 알려요 (위치 같은 건 안 보내요)
+net.lobby=new Map();let lobbySt=null;
+function lobbyJoin(){if(net.mode!=='p2p'||lobbySt||!T2mod)return;try{const r=T2mod.joinRoom({appId:'burnout-village.healing-game'},'village-board');lobbySt=r.makeUserState('c',{});
+  lobbySt.onChange((val,info)=>{const id=info&&info.userId;if(!id||info.self)return;if(info.removed||info.online===false||!val||!val.ch)net.lobby.delete(id);else net.lobby.set(id,val.ch|0);});lobbySt.set({ch:net.ch});}catch(e){}}
+function lobbyPub(){try{lobbySt&&lobbySt.set({ch:net.ch});}catch(e){}}
+function chCount(ch){if(net.mode==='p2p'){let n=0;for(const v of net.lobby.values())if(v===ch)n++;return n;}let n=0;for(const v of net.all.values())if(v===ch)n++;return n;}
 // 들어와서 잠시 살펴보고, 마을이 꽉 찼으면 다음 마을로 (오늘 직접 고른 마을이 있으면 그대로)
 function netAutoPick(){setTimeout(async()=>{if(net.picked)return;let tries=0;
   while(tries++<40&&chCount(net.ch)>=NET_CAP){if(net.mode==='p2p'){await netJoin(net.ch+1);await new Promise(r=>setTimeout(r,3500));}else{await netJoin(pickCh());break;}}
@@ -2500,8 +2505,9 @@ async function netMove(ch){if(!net.room||ch===net.ch)return;net.picked=true;try{
   room.onPeers(ch=>{for(const p of ch.left){net.pres&&net.pres.delete(p.peer);removePeer({peer:p.peer,gone:true});}for(const p of ch.joined)upsertPeer(p);for(const p of ch.updated)upsertPeer(p);},()=>{for(const g of[...net.ghosts.keys()])removePeer({peer:g});net.room=null;$('netBtn').hidden=true;p2pFallback();});}catch(e){p2pFallback();}})();
 $('netBtn').addEventListener('click',e=>{e.stopPropagation();idle=0;const L=['안녕!','같이 놀자~','여기 예쁘다','고마워!','따라와~','잘 자~','ㅎㅎㅎ'];
   talkUI(`${net.ch}번 마을`,`지금 이 마을에 나까지 ${net.ghosts.size+1}명이 있어요 (최대 ${NET_CAP}명). 말풍선으로 인사하거나, 친구가 있는 마을 번호로 옮겨 갈 수 있어요.`,L.map(t=>({t,f:()=>{closeTalk();hero.say(t,2.6);hero.smileT=1.4;}})).concat([{t:'다른 마을로 옮기기',f:chMenu},{t:'닫기',f:closeTalk}]));});
-function chMenu(){const top=Math.max(5,net.ch+2,...net.all.values()),O=[];
-  for(let c=1;c<=Math.min(top,net.ch+6);c++){if(c===net.ch)continue;const n=net.mode==='claude'?chCount(c):null;O.push({t:`${c}번 마을${n!=null?` (${n}명${n>=NET_CAP?' · 꽉 참':''})`:''}`,f:()=>{closeTalk();if(n!=null&&n>=NET_CAP){toast('그 마을은 꽉 찼어요',2);return;}netMove(c);}});}
+function chMenu(){const known=net.mode==='p2p'?[...net.lobby.values()]:[...net.all.values()],top=Math.max(5,net.ch+2,...known),O=[];
+  for(let c=1;c<=Math.min(top,net.ch+6);c++){const here=c===net.ch,n=chCount(c)+(here?1:0),full=!here&&n>=NET_CAP;
+    O.push({t:`${c}번 마을 · ${n}명${here?' (지금 여기)':full?' · 꽉 참':n===0?' · 조용해요':''}`,f:()=>{closeTalk();if(here){toast('지금 이 마을에 있어요',1.8);return;}if(full){toast('그 마을은 꽉 찼어요',2);return;}netMove(c);}});}
   O.push({t:'닫기',f:closeTalk});
   talkUI('마을 옮기기',`친구에게 몇 번 마을인지 물어보고 같은 번호로 오면 만날 수 있어요. 지금은 ${net.ch}번 마을이에요.`,O);}
 // ───── 내 집 꾸미기: 가구·소품을 골라 놓고, 끌어서 옮기고, 돌리고, 색 바꾸기 ─────
