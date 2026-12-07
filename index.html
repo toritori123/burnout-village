@@ -5019,7 +5019,8 @@ function portraitURL(c){try{if(!c||!c.g)return null;const key=(c.id||c.name)+'|'
   const ud=[];c.g.traverse(o=>{ud.push([o,o.userData]);o.userData={};});let g;try{g=c.g.clone(true);}finally{ud.forEach(([o,u])=>o.userData=u);}g.position.set(0,0,0);g.rotation.set(0,0,0);g.scale.setScalar(1);g.traverse(o=>{if(o.isSprite||o.userData&&o.userData.noPort)o.visible=false;});
   PORT.sc.add(g);g.updateMatrixWorld(true);c.g.updateMatrixWorld(true);const hp=c.head?c.g.worldToLocal(c.head.getWorldPosition(new T.Vector3())):new T.Vector3(0,1.75,0);const hy=hp.y-0.02;
   PORT.cam.position.set(hp.x+0.38,hy+0.28,hp.z+4.9);PORT.cam.lookAt(hp.x,hy+0.04,hp.z);PORT.r.render(PORT.sc,PORT.cam);const url=PORT.r.domElement.toDataURL('image/png');PORT.sc.remove(g);
-  PORT.cache[key]=url;return url;}catch(e){return null;}}
+  PORT.cache[key]=url;portRelease();return url;}catch(e){portRelease();return null;}}
+let portRelT=null;function portRelease(){clearTimeout(portRelT);portRelT=setTimeout(()=>{try{if(PORT.r){PORT.r.forceContextLoss();PORT.r.dispose();PORT.r=null;}}catch(e){PORT.r=null;}},1500);}
 function talkFace(name){const n=String(name);const c=critters.find(q=>q!==hero&&(q.name===n||n.includes(q.name)||(q.name&&q.name.includes(n))));return c||null;}
 function talkUI(name,text,opts){$('talkName').textContent=name;$('talkText').textContent=noEmo(text);{const nm=String(name).split(' ').pop(),r=(save.residents||[]).find(q=>q.name===nm||String(name).includes(q.name)),c=r&&r.color||'#f1d7bd';const cr=talkFace(name),url=cr&&portraitURL(cr),av=$('talkAv');av.style.setProperty('--avc',(cr&&cr.look&&cr.look.color)||c);if(url){av.style.background='';av.style.backgroundImage=`url(${url})`;av.classList.add('face');}else{av.classList.remove('face');av.style.backgroundImage='';av.style.background=`radial-gradient(circle at 35% 30%,#fff 0 18%,${c} 19%)`;}}
   $('talkOpts').innerHTML=opts.map((o,i)=>`<button class="chip${o.icon?' ico':''}${optDir(o.t)}" type="button" data-o="${i}">${o.icon||''}${esc(noEmo(o.t)||o.t)}</button>`).join('');
@@ -6735,7 +6736,7 @@ document.addEventListener('visibilitychange',()=>{
 });
 const resize=()=>{camera.aspect=innerWidth/innerHeight;closeCam.aspect=innerWidth/innerHeight;closeCam.updateProjectionMatrix();teaCam.aspect=innerWidth/innerHeight;teaCam.fov=innerWidth<innerHeight?52:42;teaCam.updateProjectionMatrix();craftCam.aspect=innerWidth/innerHeight;craftCam.fov=innerWidth<innerHeight?52:42;craftCam.updateProjectionMatrix();camera.fov=innerWidth<innerHeight?62:45;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);};
 addEventListener('resize',resize);resize();
-renderer.domElement.addEventListener('webglcontextlost',e=>{e.preventDefault();persist();},false);renderer.domElement.addEventListener('webglcontextrestored',()=>{toast('화면을 다시 불러왔어요',1.6);},false);
+let glLost=false;renderer.domElement.addEventListener('webglcontextlost',e=>{e.preventDefault();glLost=true;try{persist();}catch(_){}setTimeout(()=>{if(glLost){try{persist();}catch(_){}location.reload();}},2500);},false);renderer.domElement.addEventListener('webglcontextrestored',()=>{glLost=false;toast('화면을 다시 불러왔어요',1.6);},false);
 }
 </script>
 </body>
