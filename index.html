@@ -3992,11 +3992,50 @@ function shotURL(kind,chars){const key='s|'+kind+'|'+chars.map(c=>(c.id||c.name)
     const url=cv.toDataURL('image/jpeg',0.88);PHOTO_CACHE[key]=url;return url;}
   catch(e){console.warn(e);return null;}
   finally{try{renderer.setRenderTarget(null);}catch(e){}clones.forEach(g=>scene.remove(g));scene.background=sv.bg;skyG.visible=sv.sky;scene.fog.near=sv.fn;scene.fog.far=sv.ff;if(rt)rt.dispose();}}
+// 그림처럼 찍힌 활동 사진들 (별자리·슬라임·꽃다발·케이크)
+function picFinish(cv){const g=cv.getContext('2d'),W=cv.width,H=cv.height;g.fillStyle='rgba(255,220,180,.07)';g.fillRect(0,0,W,H);const vg=g.createRadialGradient(W/2,H/2,H*0.35,W/2,H/2,H*0.9);vg.addColorStop(0,'rgba(0,0,0,0)');vg.addColorStop(1,'rgba(30,15,5,.3)');g.fillStyle=vg;g.fillRect(0,0,W,H);
+  for(let i=0;i<2500;i++){g.fillStyle=`rgba(${Math.random()<0.5?255:0},${Math.random()<0.5?255:0},${Math.random()<0.5?255:0},.035)`;g.fillRect(Math.random()*W,Math.random()*H,1,1);}return cv.toDataURL('image/jpeg',0.88);}
+function picStars(seed,name){const cv=document.createElement('canvas');cv.width=480;cv.height=360;const g=cv.getContext('2d');let s=seed||7;const R=()=>{s=(s*16807)%2147483647;return(s-1)/2147483646;};
+  const sk=g.createLinearGradient(0,0,0,360);sk.addColorStop(0,'#141a3a');sk.addColorStop(0.7,'#2e3566');sk.addColorStop(1,'#4a4470');g.fillStyle=sk;g.fillRect(0,0,480,360);
+  for(let i=0;i<220;i++){g.fillStyle=`rgba(255,${240+R()*15|0},${200+R()*55|0},${0.3+R()*0.7})`;g.beginPath();g.arc(R()*480,R()*300,0.4+R()*1.3,0,7);g.fill();}
+  const n=6+(R()*3|0),pts=[];let x=120+R()*60,y=120+R()*40;for(let i=0;i<n;i++){pts.push([x,y]);x+=30+R()*45;y+=(R()-0.5)*80;y=Math.max(50,Math.min(240,y));}
+  g.strokeStyle='rgba(200,220,255,.55)';g.lineWidth=1.6;g.beginPath();pts.forEach(([a,b],i)=>i?g.lineTo(a,b):g.moveTo(a,b));if(n>6)g.lineTo(pts[2][0],pts[2][1]);g.stroke();
+  pts.forEach(([a,b])=>{const gl=g.createRadialGradient(a,b,0,a,b,10);gl.addColorStop(0,'rgba(255,250,210,1)');gl.addColorStop(1,'rgba(255,250,210,0)');g.fillStyle=gl;g.beginPath();g.arc(a,b,10,0,7);g.fill();});
+  g.fillStyle='#1c1a26';g.beginPath();g.moveTo(0,360);g.lineTo(0,300);for(let i=0;i<=12;i++)g.lineTo(i*40,300-Math.sin(i*1.3)*14-10);g.lineTo(480,360);g.fill();
+  g.fillStyle='rgba(255,250,230,.85)';g.font='18px Gowun Dodum,Noto Sans KR,sans-serif';g.textAlign='right';g.fillText(name,460,340);return picFinish(cv);}
+function picSlime(seed){const cv=document.createElement('canvas');cv.width=480;cv.height=360;const g=cv.getContext('2d');let s=seed||3;const R=()=>{s=(s*16807)%2147483647;return(s-1)/2147483646;};
+  const tb=g.createLinearGradient(0,0,0,360);tb.addColorStop(0,'#f3e6d4');tb.addColorStop(1,'#d9c2a2');g.fillStyle=tb;g.fillRect(0,0,480,360);for(let y=0;y<360;y+=40){g.fillStyle='rgba(150,110,70,.08)';g.fillRect(0,y,480,2);}
+  const C=[['#ffb6d0','#ff8fb8'],['#a8e6ff','#6cc8f0'],['#c9b4ff','#a58aff'],['#b8f0c8','#7ed6a0'],['#ffe08a','#ffc84a']][(R()*5)|0];
+  g.fillStyle='rgba(80,60,40,.22)';g.beginPath();g.ellipse(250,268,150,34,0,0,7);g.fill();
+  const sg=g.createRadialGradient(215,170,10,240,210,170);sg.addColorStop(0,'#ffffff');sg.addColorStop(0.18,C[0]);sg.addColorStop(1,C[1]);g.fillStyle=sg;g.beginPath();g.moveTo(100,258);g.bezierCurveTo(90,180,170,120,245,125);g.bezierCurveTo(330,122,410,180,398,258);g.bezierCurveTo(330,280,170,282,100,258);g.fill();
+  g.fillStyle='rgba(255,255,255,.75)';g.beginPath();g.ellipse(195,160,34,14,-0.4,0,7);g.fill();for(let i=0;i<14;i++){g.fillStyle=['#fff','#ffe08a','#ff9ab5','#9ad0ff'][i%4];g.beginPath();g.arc(140+R()*230,170+R()*80,2+R()*3,0,7);g.fill();}
+  g.fillStyle='#fffaf0';g.save();g.translate(360,300);g.rotate(-0.08);g.fillRect(-40,-14,80,28);g.fillStyle='#8a6a4a';g.font='15px Gowun Dodum,Noto Sans KR,sans-serif';g.textAlign='center';g.fillText('말랑이 1호',0,5);g.restore();return picFinish(cv);}
+function picBouquet(seed){const cv=document.createElement('canvas');cv.width=480;cv.height=360;const g=cv.getContext('2d');let s=seed||5;const R=()=>{s=(s*16807)%2147483647;return(s-1)/2147483646;};
+  const bg=g.createLinearGradient(0,0,0,360);bg.addColorStop(0,'#fff2e6');bg.addColorStop(1,'#f6dccb');g.fillStyle=bg;g.fillRect(0,0,480,360);
+  g.fillStyle='#e8c9a6';g.beginPath();g.moveTo(190,350);g.lineTo(240,190);g.lineTo(290,350);g.fill();g.fillStyle='#f4dcc0';g.beginPath();g.moveTo(160,250);g.lineTo(240,200);g.lineTo(320,250);g.lineTo(290,350);g.lineTo(190,350);g.fill();
+  g.fillStyle='#ff9ab5';g.beginPath();g.ellipse(240,262,26,12,0,0,7);g.fill();
+  for(let i=0;i<14;i++){const a=-Math.PI/2+(R()-0.5)*2.2,r=40+R()*70,x=240+Math.cos(a)*r,y=190+Math.sin(a)*r*0.8;g.strokeStyle='#7cb86a';g.lineWidth=3;g.beginPath();g.moveTo(240,240);g.lineTo(x,y);g.stroke();
+    const col=['#ff9ab5','#ffd36e','#c8a2ff','#ffffff','#ffb38a'][(R()*5)|0];for(let k=0;k<5;k++){const b=k/5*6.28;g.fillStyle=col;g.beginPath();g.arc(x+Math.cos(b)*9,y+Math.sin(b)*9,8,0,7);g.fill();}g.fillStyle='#ffe08a';g.beginPath();g.arc(x,y,5,0,7);g.fill();}
+  return picFinish(cv);}
+function picCake(seed,word){const cv=document.createElement('canvas');cv.width=480;cv.height=360;const g=cv.getContext('2d');let s=seed||9;const R=()=>{s=(s*16807)%2147483647;return(s-1)/2147483646;};
+  const bg=g.createLinearGradient(0,0,0,360);bg.addColorStop(0,'#fdeee6');bg.addColorStop(1,'#efd2c2');g.fillStyle=bg;g.fillRect(0,0,480,360);
+  g.fillStyle='rgba(120,80,60,.18)';g.beginPath();g.ellipse(240,292,175,38,0,0,7);g.fill();g.fillStyle='#ffffff';g.beginPath();g.ellipse(240,282,168,34,0,0,7);g.fill();
+  const top=['#fff6ea','#ffd9e6','#e6f4ff','#fff1c9'][(R()*4)|0];g.fillStyle='#f3d6b8';g.fillRect(110,170,260,100);g.beginPath();g.ellipse(240,270,130,26,0,0,7);g.fill();
+  g.fillStyle=top;g.beginPath();g.ellipse(240,170,130,26,0,0,7);g.fill();for(let i=0;i<12;i++){g.fillStyle='#ffffff';g.beginPath();g.arc(118+i*22,176,9,0,7);g.fill();}
+  g.fillStyle='#d9667a';g.font='bold 24px Gowun Dodum,Noto Sans KR,sans-serif';g.textAlign='center';g.fillText(word,240,176);for(let i=0;i<5;i++){g.fillStyle='#ff6b6b';g.beginPath();g.arc(150+i*45,150,7,0,7);g.fill();}
+  return picFinish(cv);}
 const SHOT_LINE={spring:['온천에서 찍은 거야. 김 때문에 좀 뿌옇지?','온천 갔다가 한 장. 얼굴 빨갛지?'],tree:['트리에 소원 카드 걸던 날이야','트리 앞에서 찍었어. 불빛 예쁘지?'],fish:['낚시하다가 찍었어. 이날도 못 잡았어','잔교 끝에서 한 장. 바람 시원했어'],fountain:['분수 앞에서 한 장. 물소리 좋았어','광장에서 찍었어. 다들 표정 좋지?'],camp:['캠핑장에서 불멍하다가 찍었어','캠핑 간 날이야. 밤공기 좋았어']};
 function pPhoto(c,P){const MEM=[['spring','이거 우리 그때야. 같이 온천 갔던 날.'],['fish','같이 낚시하던 날. 결국 못 잡았지만.']].filter(([k])=>memAgo(c,k)!=null).sort((p,q)=>memAgo(c,p[0])-memAgo(c,q[0]));
   let kind,chars,line;
   if(MEM.length){kind=MEM[0][0];chars=[c,hero];line=MEM[0][1];}
-  else{const K=['spring','fish','fountain'];kind=K[frHash(c.name)%K.length];const h=frHash(c.name+'f');const others=residents.filter(q=>q!==c);
+  else{const hb=persHobby(c),hh=frHash(c.name);
+    const own={'별 보기':'stars','그림 그리기':'slime','요리':'cake','구름 구경':'bouquet','책 읽기':'bouquet','낮잠':'stars','산책':'fish','노래 흥얼거리기':'fountain','나무 깎기':'slime'}[hb];
+    const K2=own?[own,'spring','fish','fountain']:['spring','fish','fountain'];kind=K2[hh%K2.length];
+    if(['stars','slime','bouquet','cake'].includes(kind)){const CN=['누워 있는 고양이자리','하품하는 토끼자리','쉬어 가는 곰자리','졸린 구름자리','작은 찻잔자리'],CW=['고마워','오늘도 수고','같이 먹자','행복해'];
+      const url=kind==='stars'?picStars(hh,CN[hh%CN.length]):kind==='slime'?picSlime(hh):kind==='bouquet'?picBouquet(hh):picCake(hh,CW[hh%CW.length]);
+      const LN={stars:['내가 만든 별자리야. 밤에 이어 봤어','별 이어서 만든 내 별자리. 이름도 지었어'],slime:['공방에서 만든 슬라임이야. 말랑말랑해','처음 만든 슬라임. 반짝이를 너무 넣었나?'],bouquet:['꽃집에서 받은 꽃다발. 너무 예뻐서 찍었어','꽃 시들기 전에 찍어 뒀어'],cake:['요리교실에서 만든 케이크야. 글씨 삐뚤지?','케이크에 글씨 써 봤어. 맛도 괜찮았어']};
+      line=pick(LN[kind]);const f=new T.Group();vB(1.18,0.92,0.06,0xd6a47e,0,0,0,f);const mat=new T.MeshStandardMaterial({color:0xffffff,roughness:0.9});const ph=new T.Mesh(new T.PlaneGeometry(1.0,0.75),mat);ph.position.z=0.035;f.add(ph);
+      new T.TextureLoader().load(url,tx=>{mat.map=tx;mat.needsUpdate=true;});vWall(Math.PI-0.55,1.55,f,3.62);vdReg(f,'pphoto',{line,url});return;}const h=frHash(c.name+'f');const others=residents.filter(q=>q!==c);
     chars=h%3===0&&others.length?[c,others[h%others.length]]:h%3===1&&others.length>=2?[c,others[0]===c?others[1]:others[0],others[others.length-1]]:[c];chars=[...new Set(chars)];line=pick(SHOT_LINE[kind]||SHOT_LINE.fountain);}
   const url=shotURL(kind,chars);const f=new T.Group();vB(1.18,0.92,0.06,0xd6a47e,0,0,0,f);const mat=new T.MeshStandardMaterial({color:0xffffff,roughness:0.9});const ph=new T.Mesh(new T.PlaneGeometry(1.0,0.75),mat);ph.position.z=0.035;f.add(ph);
   if(url)new T.TextureLoader().load(url,tx=>{mat.map=tx;mat.needsUpdate=true;});vWall(Math.PI-0.55,1.55,f,3.62);vdReg(f,'pphoto',{line,url});}
@@ -5307,7 +5346,7 @@ const GC_CODE='burnoutvillage';
 function gcEvent(name){try{if(window.goatcounter&&window.goatcounter.count)window.goatcounter.count({path:'놀이/'+name,title:name,event:true});}catch(e){}}
 const gcOnce=new Set();function gcDay(name){const k=name+dKey();if(gcOnce.has(k))return;gcOnce.add(k);gcEvent(name);}
 if(/github\.io$/.test(location.hostname)){const sc=document.createElement('script');sc.async=true;sc.src='https://gc.zgo.at/count.js';sc.dataset.goatcounter=`https://${GC_CODE}.goatcounter.com/count`;document.head.appendChild(sc);}
-const BUILD='20261209013245';
+const BUILD='20261209013544';
 // 새 버전이 올라오면 알려 주기 (홈 화면 앱이 예전 화면을 붙잡고 있을 때를 위해)
 (function(){if(location.hostname.indexOf('github.io')<0)return;let shown=false;const chk=()=>{if(shown||document.hidden)return;fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{const m=t.match(/const BUILD='([^']+)'/);if(m&&m[1]!==BUILD&&!shown){shown=true;const b=document.createElement('button');b.type='button';b.textContent='마을이 새로워졌어요 · 눌러서 새로고침';b.style.cssText='position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom,0px) + 18px);z-index:90;border:0;border-radius:22px;padding:12px 20px;background:#fffaf2;color:#6a5a4a;box-shadow:0 6px 18px rgba(60,50,80,.22);font:16px Gowun Dodum,Noto Sans KR,Apple SD Gothic Neo,system-ui,sans-serif';b.onclick=()=>{try{persist();}catch(e){}location.reload();};b.addEventListener('pointerdown',e=>e.stopPropagation());document.body.appendChild(b);}}).catch(()=>{});};
   setTimeout(chk,20000);setInterval(chk,5*60000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)setTimeout(chk,1500);});})();
