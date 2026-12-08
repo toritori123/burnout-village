@@ -376,6 +376,8 @@ html body .pop{z-index:60!important}
     <button class="tab" type="button" data-tab="close">닫기</button>
   </div>
   <div id="tab-me">
+    <h3>내 이름</h3>
+    <input id="meName" maxlength="10" placeholder="마을에서 불릴 이름 (10자까지)" autocomplete="off" style="width:100%;box-sizing:border-box;padding:12px 14px;border-radius:14px;border:1.5px solid #e6dccd;background:#fffdf8;font:17px Gowun Dodum,Noto Sans KR,Apple SD Gothic Neo,system-ui,sans-serif;color:#5a4a3a;margin-bottom:6px">
     <h3 class="lb">어떤 친구로 할까?<button class="qm" type="button" data-help="me" aria-label="내 캐릭터 설명">?</button></h3>
     <div class="row" id="meKinds"></div>
     <h3>몸 색깔</h3>
@@ -527,6 +529,7 @@ function sanitize(s){
   o.night=!!s.night;o.vase=Array.isArray(s.vase)?s.vase.filter(n=>Number.isInteger(n)&&n>=0&&n<5).slice(-9):[];o.seenTown=!!s.seenTown;o.seenShop=!!s.seenShop;o.seenWork=!!s.seenWork;o.seenCook=!!s.seenCook;o.deco=Array.isArray(s.deco)?s.deco.filter(d=>d&&typeof d.k==='string'&&d.k.length<16&&[d.x,d.z,d.ry].every(Number.isFinite)&&Number.isInteger(d.c)).slice(0,30).map(d=>({k:d.k,x:Math.max(-3,Math.min(3,d.x)),z:Math.max(-3,Math.min(3,d.z)),ry:d.ry,c:d.c,on:d.on!==false,gw:Number.isInteger(d.gw)?Math.max(0,Math.min(5,d.gw)):0})):[];o.fish={};if(s.fish&&typeof s.fish==='object')for(const k of Object.keys(s.fish).slice(0,20)){const e=s.fish[k];if(typeof k==='string'&&k.length<12&&e&&Number.isFinite(e.n))o.fish[k]={n:Math.min(99999,e.n|0),max:Number.isFinite(e.max)?e.max|0:0};}
   o.slimes=Array.isArray(s.slimes)?s.slimes.filter(q=>q&&Number.isInteger(q.c)&&q.c>=0&&q.c<6&&Number.isInteger(q.a)&&q.a>=0&&q.a<1024).slice(-6):[];
   o.arr=(s.arr&&typeof s.arr==='object'&&['glass','ceramic','basket','wrap'].includes(s.arr.v)&&Array.isArray(s.arr.st))?{v:s.arr.v,st:s.arr.st.filter(q=>q&&typeof q.t==='string'&&Array.isArray(q.d)&&q.d.length===3&&q.d.every(Number.isFinite)&&Number.isFinite(q.L)).slice(0,36)}:null;o.seenAuto=!!s.seenAuto;o.lampMig=!!s.lampMig;o.seenIn=!!s.seenIn;o.frame=typeof s.frame==='string'?s.frame:'';o.lastQ=Number(s.lastQ)||0;
+  o.nick=typeof s.nick==='string'?s.nick.replace(/[<>&"']/g,'').trim().slice(0,10):'';o.nickAsked=!!s.nickAsked;
   o.prefs={};const pv=s.prefs||{};for(const q of QS){if(q.opts.includes(pv[q.k]))o.prefs[q.k]=pv[q.k];}o.last=Number(s.last)||0;
   const c=s.cam||{};o.cam={yaw:Number(c.yaw)||0,pitch:Math.min(1.35,Math.max(-0.95,Number.isFinite(c.pitch)?c.pitch:0.55)),dist:Math.min(40,Math.max(7,Number(c.dist)||17))};
   return o;
@@ -4348,9 +4351,9 @@ function newsShow(){const day=ONB.day||0;const n=NEWS[day];if(!n)return;let el=$
   requestAnimationFrame(()=>el.classList.remove('hide'));const close=()=>el.classList.add('hide');$('newsNo').onclick=close;if(n[2])$('newsGo').onclick=()=>{close();n[3]();};setTimeout(close,16000);}
 function onbDaily(){const k=dKey();if(ONB.last===k)return;ONB.last=k;ONB.day=(ONB.day||0)+1;onbSave(ONB);if(ONB.day>1&&ONB.day<NEWS.length)setTimeout(newsShow,5000);}
 // 첫 방문: 환영 → 이웃이 다가와 인사하며 오늘의 마음을 물어봄
-function onbStart(){const el=document.createElement('div');el.id='onbEl';el.innerHTML=`<div class="box"><h1>번아웃퇴치마을</h1><p>여기엔 해야 할 일도, 점수도 없어요.<br>천천히 걷고, 쉬고, 마음을 내려놓다 가요.</p><button type="button" class="go" id="onbGo">마을로 들어가기</button><button type="button" class="sub" id="onbLook">내 모습 먼저 꾸미기</button></div>`;
+function onbStart(){const el=document.createElement('div');el.id='onbEl';el.innerHTML=`<div class="box"><h1>번아웃퇴치마을</h1><p>여기엔 해야 할 일도, 점수도 없어요.<br>천천히 걷고, 쉬고, 마음을 내려놓다 가요.</p><input id="onbName" maxlength="10" placeholder="뭐라고 불러 줄까요? (안 적어도 돼요)" autocomplete="off" style="width:100%;box-sizing:border-box;padding:13px 16px;border-radius:16px;border:1.5px solid #e6dccd;background:#fffdf8;font:17px Gowun Dodum,Noto Sans KR,Apple SD Gothic Neo,system-ui,sans-serif;color:#5a4a3a;margin:0 0 12px;text-align:center"><button type="button" class="go" id="onbGo">마을로 들어가기</button><button type="button" class="sub" id="onbLook">내 모습 먼저 꾸미기</button></div>`;
   document.body.appendChild(el);el.addEventListener('pointerdown',e=>e.stopPropagation());setAuto(false);
-  const leave=then=>{el.classList.add('out');setTimeout(()=>el.remove(),900);then();};
+  const leave=then=>{const nv=$('onbName')&&$('onbName').value.trim();if(nv)setNick(nv);else{save.nickAsked=true;persist();}el.classList.add('out');setTimeout(()=>el.remove(),900);then();};
   $('onbGo').onclick=()=>leave(()=>setTimeout(onbGreet,1200));$('onbLook').onclick=()=>leave(()=>{openPanel(true);ONB.greetAfterPanel=true;});}
 function onbGreet(){if(ONB.greeted)return;const c=residents.find(r=>r.area==='out'&&!r.inHouse&&!r.task)||residents.find(r=>r.area==='out');if(!c)return;ONB.greeted=true;onbSave(ONB);
   const h=hero.g.position,d=c.g.position.clone().sub(h);d.y=0;if(d.length()<0.1)d.set(1,0,0);d.setLength(1.5);const to=h.clone().add(d);
@@ -4445,7 +4448,7 @@ const XWO_KEY='bv-xwo',XW_BAD=/(씨발|시발|ㅅㅂ|병신|ㅂㅅ|개새|좆|�
 function xwoLoad(){try{const o=JSON.parse(localStorage.getItem(XWO_KEY)||'{}');return o&&o.y===xwYear()?o:{y:xwYear(),list:[],hide:[]};}catch(e){return{y:xwYear(),list:[],hide:[]};}}
 function xwoSave(o){try{localStorage.setItem(XWO_KEY,JSON.stringify(o));}catch(e){}}
 function xwSend(){try{if(!isXmasSeason())return null;const m=xwMine();return m.length?m.map(w=>[String(w.t).slice(0,40),w.col]):null;}catch(e){return null;}}
-function xwGot(from,arr){const o=xwoLoad();let ch=false;for(const it of arr.slice(0,5)){if(!Array.isArray(it))continue;const t=String(it[0]||'').replace(/[<>]/g,'').slice(0,40).trim();if(!t||XW_BAD.test(t))continue;const col=XW_COL.some(q=>q[1]===it[1])?it[1]:XW_COL[0][1];const nm=String(from||'이웃').slice(0,10);
+function xwGot(from,arr){const o=xwoLoad();let ch=false;for(const it of arr.slice(0,5)){if(!Array.isArray(it))continue;const t=String(it[0]||'').replace(/[<>]/g,'').slice(0,40).trim();if(!t||XW_BAD.test(t))continue;const col=XW_COL.some(q=>q[1]===it[1])?it[1]:XW_COL[0][1];const nm='';
   if(o.list.some(q=>q.t===t&&q.from===nm))continue;o.list.push({t,col,from:nm,at:Date.now()});ch=true;}
   if(ch){o.list=o.list.slice(-30);xwoSave(o);xwBuild();}}
 function xwAll(){const mine=xwMine().map((w,i)=>({t:w.t,col:w.col,me:true,i,a:w.a}));const res=residents.slice(0,6).map(c=>{const h=persHobby(c);return h&&XW_RES[h]?{t:XW_RES[h],col:XW_COL[frHash(c.name)%4][1],from:c.name}:null;}).filter(Boolean);const oo=xwoLoad(),others=oo.list.filter(q=>!oo.hide.includes(q.from+'|'+q.t)).slice(-14).map(q=>({t:q.t,col:q.col,from:q.from,other:true}));return res.concat(others,mine);}
@@ -4461,9 +4464,9 @@ function xwMenu(){if(!xmas.g.visible||talking||indoor)return;const mine=xwMine()
   if(mine.length<5)O.push({t:'소원 카드 걸기',f:()=>{closeTalk();xwWrite();}});
   if(all.length)O.push({t:'걸린 카드 읽어 보기',f:()=>{closeTalk();xwRead(0);}});
   O.push({t:'그냥 구경할래',f:closeTalk});
-  talkUI('크리스마스 트리',mine.length?`내가 건 카드 ${mine.length}장, 주민들 카드도 걸려 있어요.`:'바라는 걸 카드에 한 줄 적어서 걸 수 있어요. 내 카드는 같은 마을에 들어온 사람들 트리에도 걸려요.',O);}
+  talkUI('크리스마스 트리',mine.length?`내가 건 카드 ${mine.length}장, 주민들 카드도 걸려 있어요.`:'바라는 걸 카드에 한 줄 적어서 걸 수 있어요. 내 카드는 이름 없이, 같은 마을에 들어온 사람들 트리에도 걸려요.',O);}
 function xwWrite(){const ex=v=>String(v).replace(/[&<>"']/g,q=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[q]));let col=XW_COL[0][1];
-  $('letPaper').innerHTML=`<h3>🎄 소원 카드</h3><p style="margin:0 0 8px;color:#8a7a66;font-size:15px">거창하지 않아도 돼요. 같은 마을 사람들도 볼 수 있으니, 개인적인 이야기는 빼 주세요.</p><textarea id="xwTx" maxlength="40" placeholder="예) 내년엔 조금 더 푹 자기" style="min-height:70px"></textarea>
+  $('letPaper').innerHTML=`<h3>🎄 소원 카드</h3><p style="margin:0 0 8px;color:#8a7a66;font-size:15px">거창하지 않아도 돼요. 이름 없이 같은 마을 사람들 트리에도 걸려요. 개인적인 이야기는 빼 주세요.</p><textarea id="xwTx" maxlength="40" placeholder="예) 내년엔 조금 더 푹 자기" style="min-height:70px"></textarea>
    <div id="xwCol" style="display:flex;gap:10px;margin:10px 0">${XW_COL.map(([n,c],i)=>`<button type="button" data-c="${c}" aria-label="${n}" style="width:38px;height:38px;border-radius:50%;border:3px solid ${i?'transparent':'#8a7a66'};background:#${c.toString(16).padStart(6,'0')}"></button>`).join('')}</div>
    <div class="row"><button type="button" id="letNo">그만둘래</button><button type="button" class="go" id="xwGo">트리에 걸기</button></div>`;
   letEl.style.display='flex';const tx=$('xwTx');setTimeout(()=>tx.focus(),60);
@@ -4473,7 +4476,7 @@ function xwWrite(){const ex=v=>String(v).replace(/[&<>"']/g,q=>({'&':'&amp;','<'
     {const p=xmas.g.position,rt=V(Math.cos(yaw),0,-Math.sin(yaw));hero.task=null;hero.dest=null;hero.g.position.copy(V(p.x,0,p.z).add(rt.multiplyScalar(1.7)).add(f0.clone().multiplyScalar(0.7)));hero.faceAt=V(p.x,0,p.z);pitch=0.32;dist=8.5;xwCam.p=V(p.x,1.3,p.z).add(rt.clone().multiplyScalar(0.3));xwCam.t=performance.now()+6000;}
     softChime&&softChime();hero.smileT=2.4;hero.say(pick(['걸었다','이루어지면 좋겠다','반짝반짝']),2.4);gcDay('소원 카드');};}
 function xwRead(n){const all=xwAll();if(!all.length)return;{const p=xmas.g.position;xwCam.p=V(p.x,1.3,p.z);xwCam.t=performance.now()+4000;}n=(n+all.length)%all.length;const w=all[n],ex=v=>String(v).replace(/[&<>"']/g,q=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[q]));
-  $('letPaper').innerHTML=`<h3>🎄 ${w.me?'내가 건 소원 카드':w.other?ex(w.from)+'님이 건 카드':ex(w.from)+josa(w.from,'이','가')+' 건 카드'}</h3><div class="read" style="min-height:70px">${ex(w.t)}</div>
+  $('letPaper').innerHTML=`<h3>🎄 ${w.me?'내가 건 소원 카드':w.other?'마을 누군가가 건 카드':ex(w.from)+josa(w.from,'이','가')+' 건 카드'}</h3><div class="read" style="min-height:70px">${ex(w.t)}</div>
    <div class="row">${all.length>1?'<button type="button" id="xwNext">다음 카드</button>':''}${w.me?'<button type="button" id="xwDel">떼기</button>':''}${w.other?'<button type="button" id="xwHide">안 보기</button>':''}<button type="button" class="go" id="letOk">닫기</button></div>`;
   letEl.style.display='flex';$('letOk').onclick=()=>{letEl.style.display='none';};if($('xwNext'))$('xwNext').onclick=()=>xwRead(n+1);
   if($('xwHide'))$('xwHide').onclick=()=>{const o=xwoLoad();o.hide.push(w.from+'|'+w.t);xwoSave(o);letEl.style.display='none';xwBuild();toast('이 카드는 이제 안 보여요',2);};
@@ -6868,7 +6871,10 @@ $('pop').addEventListener('pointerdown',e=>{e.stopPropagation();idle=0;});
 const panel=$('panel');let tab='me',selRes=null;
 const kindChips=(cur,attr)=>Object.entries(KINDS).map(([k,n])=>`<button type="button" class="chip${cur===k?' sel':''}" data-${attr}k="${k}">${n}</button>`).join('');
 const colorSw=(cur,attr)=>Object.entries(COLORS).map(([c,n])=>`<button type="button" class="sw${cur===c?' sel':''}" data-${attr}c="${c}" aria-label="${n}" style="background:${c}"></button>`).join('');
-function drawMe(){$('meKinds').innerHTML=kindChips(hero.look.kind,'m');$('meColors').innerHTML=colorSw(hero.look.color,'m');}
+function setNick(v){const n=String(v||'').replace(/[<>&"']/g,'').trim().slice(0,10);if(n===save.nick)return;save.nick=n;save.nickAsked=true;persist();try{net.lastSent='';}catch(e){}if(n){hero.say(`나는 ${n}!`,2);toast(`이제 ${n}${josa(n,'이','')}라고 불러요`,2);}}
+setTimeout(()=>{try{if(save.nick||save.nickAsked||!ONB||!ONB.done||talking||indoor||play&&play.on)return;const c=residents.filter(r=>r.area===hero.area&&!r.inHouse&&!r.inBed)[0];if(!c)return;save.nickAsked=true;persist();
+  talkUI(c.name,'참, 너 뭐라고 부르면 돼? 이름 알려 주면 다른 친구들한테도 그렇게 보여.',[{t:'알려 줄게',f:()=>{closeTalk();openPanel(true);try{showTab('me');}catch(e){}setTimeout(()=>{const i=$('meName');i&&i.focus();},350);}},{t:'나중에',f:()=>talkEnd(c,'응! 언제든 메뉴에서 정하면 돼')}]);}catch(e){}},9000);
+function drawMe(){{const i=$('meName');if(i&&document.activeElement!==i)i.value=save.nick||'';if(i&&!i._b){i._b=1;i.addEventListener('change',()=>setNick(i.value));i.addEventListener('keydown',e=>{if(e.key==='Enter')i.blur();});}}$('meKinds').innerHTML=kindChips(hero.look.kind,'m');$('meColors').innerHTML=colorSw(hero.look.color,'m');}
 function drawResList(){
   $('resList').innerHTML=residents.length?residents.map(c=>`<button type="button" class="res${c===selRes?' sel':''}" data-id="${esc(c.id)}"><i style="background:${c.look.color}"></i>${esc(c.name)}<small>${KINDS[c.look.kind]}</small></button>`).join('')
     :'<p class="note">아직 주민이 없어요. 함께 살 친구를 만들어 보세요.</p>';
