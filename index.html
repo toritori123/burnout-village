@@ -4474,7 +4474,7 @@ function xwGot(from,arr){if(SUPA.url)return;const o=xwoLoad();let ch=false;for(c
   if(o.list.some(q=>q.t===t&&q.ch===(net.ch||1)))continue;o.list.push({t,col,from:'',ch:net.ch||1,at:Date.now()});ch=true;}
   if(ch){o.list=o.list.slice(-40);xwoSave(o);xwBuild();}}
 function xwAll(){const ch=net.ch||1,m=xwMine(),mine=m&&(m.ch||1)===ch?[{t:m.t,col:m.col,me:true,i:2,a:m.a}]:[];
-  const res=residents.slice(0,6).map(c=>{const h=persHobby(c);return h&&XW_RES[h]?{t:XW_RES[h],col:XW_COL[frHash(c.name)%4][1],from:c.name}:null;}).filter(Boolean);
+  const RCOL=[0xffb6c9,0x9fe0c8,0xc8b4f0,0xffe08a,0x9ad0ff,0xffc9a3];const res=residents.slice(0,6).map((c,i)=>{const h=persHobby(c);return h&&XW_RES[h]?{t:XW_RES[h],col:RCOL[i%RCOL.length],from:c.name}:null;}).filter(Boolean);
   const oo=xwoLoad(),hid=new Set(oo.hide);let others;
   if(SUPA.url)others=(xwR.ch===ch?xwR.list:[]).filter(q=>!(m&&q.t===m.t&&q.col===m.col)&&!hid.has('|'+q.t)).slice(0,24).map(q=>({t:q.t,col:q.col,from:'',other:true}));
   else others=oo.list.filter(q=>(q.ch||1)===ch&&!hid.has('|'+q.t)).slice(-14).map(q=>({t:q.t,col:q.col,from:'',other:true}));
