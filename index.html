@@ -484,7 +484,8 @@ html body .pop{z-index:60!important}
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js" crossorigin="anonymous"></script>
 <script>
 (function(){var shown=0;function show(m){if(shown++>2)return;var d=document.getElementById('bvErr');if(!d){d=document.createElement('div');d.id='bvErr';d.style.cssText='position:fixed;left:10px;right:10px;bottom:90px;z-index:99;background:#fff2ee;color:#8a3a2a;border:1px solid #f3c6ad;border-radius:14px;padding:10px 12px;font:13px/1.4 sans-serif;white-space:pre-wrap;word-break:break-all;user-select:text;-webkit-user-select:text';d.onclick=function(){d.remove();};document.body.appendChild(d);}d.textContent+=(d.textContent?'\n':'')+'⚠️ 오류: '+m;}
-window.addEventListener('error',function(e){if(!e.lineno&&/^Script error\.?$/.test(e.message||''))return;show((e.message||'')+' @'+(e.lineno||'?')+':'+(e.colno||'?'));});window.addEventListener('unhandledrejection',function(e){var r=e.reason;if(r&&String(r.message||r).indexOf('abort')>=0)return;});window.__bvShow=show;})();
+var rep={};function report(m){try{if(location.hostname.indexOf('github.io')<0)return;m=String(m).slice(0,90);if(rep[m])return;rep[m]=1;var go=function(n){if(window.goatcounter&&window.goatcounter.count){window.goatcounter.count({path:'오류/'+m,title:'오류',event:true});}else if(n<20)setTimeout(function(){go(n+1);},1500);};go(0);}catch(_){}}window.__bvReport=report;
+window.addEventListener('error',function(e){if(!e.lineno&&/^Script error\.?$/.test(e.message||''))return;var m=(e.message||'')+' @'+(e.lineno||'?')+':'+(e.colno||'?');report(m);show(m);});window.addEventListener('unhandledrejection',function(e){var r=e.reason;if(r&&String(r.message||r).indexOf('abort')>=0)return;});window.__bvShow=show;})();
 </script>
 <script>
 {
