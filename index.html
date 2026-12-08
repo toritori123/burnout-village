@@ -664,7 +664,7 @@ function fancySign(parent,x,z,txt,kind,face,tone){
   gp.traverse(o=>{if(o.isMesh){o.castShadow=true;o.userData.kind=kind;}});tagAll(gp,kind);return gp;}
 
 const pink=clay(0xffb8c2),ink=clay(0x2f2a28);
-const tagAll=(obj,kind,ref)=>obj.traverse(o=>{if(o.isMesh){o.userData.kind=kind;o.userData.ref=ref;}});
+const tagAll=(obj,kind,ref)=>obj.traverse(o=>{if(o.isMesh){o.userData.kind=kind;o.userData.ref=ref;try{if(!interact.includes(o))interact.push(o);}catch(e){}}});
 
 // ───── 잔디섬 ─────
 const R=14;

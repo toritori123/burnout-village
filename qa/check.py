@@ -81,6 +81,9 @@ async def solo(b, R, url):
     pg = await page(b, R, '혼자', url=url)
     await step(R, pg, '시작', "save.settings.auto=false;setAuto(false);1", 1)
     await tap_buttons(R, pg, '상단·옆 버튼 누르기')
+    await step(R, pg, '눌러야 하는 물건 등록 확인', "const need=['mailbox','xmasTree','bench','flower','tree','pond'];const have=new Set(interact.map(m=>m.userData.kind));const miss=need.filter(k=>!have.has(k));if(miss.length)throw new Error('터치가 안 되는 물건: '+miss.join(','));1", 0.3)
+    await step(R, pg, '우체통 누르기', "setAuto(false);hero.g.position.copy(mailbox.g.position).add(V(1.5,0,1.5));mailTap();1", 4)
+    await step(R, pg, '우체통 열림 확인', "const open=!$('teaUI').classList.contains('hide')||!!document.querySelector('.letter:not(.hide),#letterEl:not(.hide)');if(!open)throw new Error('우체통을 눌러도 아무 창이 안 뜸');$('teaUI').classList.add('hide');1", 0.5)
     for d in ['garden', 'house', 'home', 'town', 'shop', 'work', 'cook', 'spring', 'pier', 'camp', 'town', 'home']:
         await step(R, pg, f'이동 {d}', f"warping=false;warp('{d}');1", 4.5)
         if d in ('shop', 'work', 'cook', 'house', 'camp'):
