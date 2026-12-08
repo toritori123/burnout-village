@@ -2446,12 +2446,12 @@ function sitBeside(c){const cp=c.g.position.clone();
   hero.say('친구가 앉아 있을 때 옆에 앉을 수 있어요',2.4);}
 function peerMenu(c){const g=peerOf(c);if(!g)return;idle=0;const nm=ghostName(g);c.smileT=1.4;hero.faceAt=c.g.position.clone();
   const sitting=['sit','soak'].includes(c.pose)||c._benchSlot||c._pierSlot!=null||c._bowlSlot!=null||c.inSpring;
-  const O=[{t:'👋 손 흔들기',f:()=>{closeTalk();sendEmote(c,'wave');}},{t:'✋ 하이파이브',f:()=>{closeTalk();sendEmote(c,'hi5');}},{t:'🤗 꼭 안아주기',f:()=>{closeTalk();sendEmote(c,'hug');}},{t:'📣 응원하기',f:()=>{closeTalk();sendEmote(c,'cheer');}}];
+  const O=[{t:'💬 말 걸기',f:()=>talkUI(`${nm}님에게`,'한마디 건네 봐요.',PEER_SAY.map(t=>({t,f:()=>{closeTalk();hero.faceAt=c.g.position.clone();hero.say(t,2.8);hero.smileT=1.4;}})).concat([{t:'닫기',f:closeTalk}]))},{t:'👋 손 흔들기',f:()=>{closeTalk();sendEmote(c,'wave');}},{t:'✋ 하이파이브',f:()=>{closeTalk();sendEmote(c,'hi5');}},{t:'🤗 꼭 안아주기',f:()=>{closeTalk();sendEmote(c,'hug');}},{t:'📣 응원하기',f:()=>{closeTalk();sendEmote(c,'cheer');}}];
   if(hero.holdMats.length)O.unshift({t:'🌷 꽃 선물하기',f:()=>{closeTalk();givePeer(c);}});
   if(sitting)O.push({t:'🪑 옆에 앉기',f:()=>{closeTalk();sitBeside(c);}});
   else O.push(follow.c===c?{t:'🛑 같이 걷기 멈추기',f:()=>{closeTalk();stopFollow('같이 걷기를 멈췄어요');}}:{t:'🚶 같이 걷기',f:()=>{closeTalk();startFollow(c);}});
   O.push({t:'닫기',f:closeTalk});
-  talkUI(`${nm}님과 함께`,hero.holdMats.length?'들고 있는 꽃을 선물할 수도 있어요.':'무엇을 같이 할까요? 말 없이도 마음은 전해져요.',O);}
+  talkUI(`${nm}님과 함께`,hero.holdMats.length?'들고 있는 꽃을 선물할 수도 있어요.':'말을 걸거나, 같이 할 걸 골라 봐요.',O);}
 // 꽉 찬 자리 주변에서 비어 있는 '기다리는 자리' 찾기 (중심에서 반지름 r, 원하는 방향부터 양옆으로)
 function waitSpot(c,cx,cz,r,a0){const ok=q=>!critters.some(o=>{if(o===c||!o.g.visible||o.area!==c.area)return false;const t=o._tgt||o.g.position;return Math.hypot(t.x-q.x,t.z-q.z)<0.9;});
   // 이미 앉아 있던 자리가 그대로 비어 있으면 그 자리 유지 (왔다갔다 하지 않게)
@@ -2504,8 +2504,11 @@ async function netMove(ch){if(!net.room||ch===net.ch)return;net.picked=true;try{
 (async()=>{try{const C=window.claude;if(!C||typeof C.use!=='function'){p2pFallback();return;}const room=await C.use('room');if(!room){p2pFallback();return;}net.room=room;net.mode='claude';if(!net.picked)netAutoPick();
   try{net.user=await C.use('user');}catch(e){}
   room.onPeers(ch=>{for(const p of ch.left){net.pres&&net.pres.delete(p.peer);removePeer({peer:p.peer,gone:true});}for(const p of ch.joined)upsertPeer(p);for(const p of ch.updated)upsertPeer(p);},()=>{for(const g of[...net.ghosts.keys()])removePeer({peer:g});net.room=null;$('netBtn').hidden=true;p2pFallback();});}catch(e){p2pFallback();}})();
-$('netBtn').addEventListener('click',e=>{e.stopPropagation();idle=0;const L=['안녕!','같이 놀자~','여기 예쁘다','고마워!','따라와~','잘 자~','ㅎㅎㅎ'];
-  talkUI(`${net.ch}번 마을`,`지금 이 마을에 나까지 ${net.ghosts.size+1}명이 있어요 (최대 ${NET_CAP}명). 말풍선으로 인사하거나, 친구가 있는 마을 번호로 옮겨 갈 수 있어요.`,L.map(t=>({t,f:()=>{closeTalk();hero.say(t,2.6);hero.smileT=1.4;}})).concat([{t:'다른 마을로 옮기기',f:chMenu},{t:'닫기',f:closeTalk}]));});
+$('netBtn').addEventListener('click',e=>{e.stopPropagation();idle=0;const mine=!NET_SHARED.has(hero.area),n=net.ghosts.size+1;
+  const msg=mine?`지금 ${net.ch}번 마을에 나까지 ${n}명이 있어요.\n'나의 동네'는 나만의 공간이라 다른 사람은 보이지 않아요. 모두의 마을에 가면 만날 수 있어요.`:`지금 이 마을에 나까지 ${n}명이 있어요 (최대 ${NET_CAP}명).\n만나고 싶은 사람을 누르면 말을 걸거나 같이 놀 수 있어요.`;
+  const O=[];if(mine)O.push({t:'모두의 마을로 가기',f:()=>{closeTalk();warp('town');}});O.push({t:'다른 마을로 옮기기',f:chMenu},{t:'닫기',f:closeTalk});
+  talkUI(`${net.ch}번 마을`,msg,O);});
+const PEER_SAY=['안녕!','반가워','같이 놀자','여기 예쁘다','고마워','따라와','잘 자','ㅎㅎㅎ'];
 function chMenu(){const known=net.mode==='p2p'?[...net.lobby.values()]:[...net.all.values()],top=Math.max(5,net.ch+2,...known),O=[];
   for(let c=1;c<=Math.min(top,net.ch+6);c++){const here=c===net.ch,n=chCount(c)+(here?1:0),full=!here&&n>=NET_CAP;
     O.push({t:`${c}번 마을 · ${n}명${here?' (지금 여기)':full?' · 꽉 참':n===0?' · 조용해요':''}`,f:()=>{closeTalk();if(here){toast('지금 이 마을에 있어요',1.8);return;}if(full){toast('그 마을은 꽉 찼어요',2);return;}netMove(c);}});}
