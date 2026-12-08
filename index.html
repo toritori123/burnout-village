@@ -1682,7 +1682,7 @@ class Critter{
 // ───── 주민 생활 (자동힐링도 같은 생활 규칙을 씀) ─────
 const GREET=['안녕!','왔구나~','오늘 날씨 좋다','산책 중이야?','반가워!'];
 const TICKLE=['간지러워~','헤헤','왜애~','톡 건드렸지!','히히'];
-const CHAT=['저기 꽃 봤어?','같이 걸을래?','배고프다…','오늘 기분 좋아','너 오늘 귀엽다','바람 시원하다'];
+const CHAT=['저기 꽃 봤어?','같이 걸을래?','배고프다','오늘 기분 좋아','너 오늘 귀엽다'];
 const REPLY=['응!','좋아~','헤헤','그러게!','나도!'];
 const BACK=['왔구나!','어서 와~','안녕! 같이 놀자'];
 const hero=new Critter(save.look,{hero:true});
@@ -1735,7 +1735,7 @@ function updateCottages(dt,t){for(const k of COTS){const inside=k.c.inHouse,late
   k.smoke.forEach(sp=>{const q=(t*0.18+sp.userData.ph)%1;sp.position.set(k.chimney.x+Math.sin(t*0.5+sp.userData.ph*6)*0.15+q*0.3,k.chimney.y+q*1.6,k.chimney.z);sp.scale.setScalar(0.35+q*0.9);sp.material.opacity=(inside&&!save.night?0.5:inside?0.25:0)*Math.sin(q*Math.PI);});}}
 function knockCottage(k){const c=k.c;doAt(hero,k.door.x+0.6*Math.sign(Math.random()-0.5),k.door.z,'stand',2.5,{face:k.center.clone(),start:()=>{
   sfx((ac,t)=>{for(const d of[0,0.22])nz(t+d,0.025,2400,1.6,0.012);});hero.say('똑똑~',1.2);
-  const greet=()=>{c.faceAt=hero.g.position.clone();hero.faceAt=c.g.position.clone();c.smileT=1.8;c.say(pick(['어? 놀러 왔구나!','앗 너구나! 반가워','기다리고 있었어~']),2.4);setTimeout(()=>{if(hero.area===c.area&&!craft.on)openTalk(c);},1300);};
+  const greet=()=>{c._atDoor=performance.now();c.faceAt=hero.g.position.clone();hero.faceAt=c.g.position.clone();c.smileT=1.8;c.say(pick(['어? 놀러 왔구나!','앗 너구나! 반가워','기다리고 있었어~']),2.4);setTimeout(()=>{if(hero.area===c.area&&!craft.on)openTalk(c);},1300);};
   if(c.inHouse){setTimeout(()=>{// 문 열고 나와서 맞아 줌
       c.task=null;c.dest=null;c.path=null;c.inHouse=false;c.g.visible=true;const out=k.door.clone().lerp(k.center,-0.25);pushOut(out,0.5,c.area);c.g.position.copy(out);c.pose='stand';c.hop=null;
       c.say('누구세요~',1);setTimeout(greet,700);},900);}
@@ -3636,7 +3636,7 @@ function frMenu(c){const r=frGet(c),T=frTaste(c),today=frDay(),opts=[];
   if(r.snack!==today)opts.push({t:'🍪 간식 나눠 주기',f:()=>{const fav=Math.random()<0.5;const s=fav?T.snack:pick(SNACKS.filter(x=>x!==T.snack));const F=frLoad(),k=frKey(c);F[k]=Object.assign(frGet(c),{snack:today});frSave(F);
     c.pose='eat';c.eatKind='eat';setTimeout(()=>{if(c.pose==='eat')c.pose='stand';},2000);
     if(s===T.snack){frAdd(c,6);talkUI(c.name,`${s}! 내가 제일 좋아하는 거야! 어떻게 알았어? 🥹`,[{t:'헤헤',f:closeTalk}]);}else{frAdd(c,3);talkUI(c.name,`${s} 고마워! 맛있다~${Math.random()<0.5?` 아, 나 ${T.snack}도 엄청 좋아해!`:''}`,[{t:'기억할게',f:closeTalk}]);}}});
-  if(r.p>=12&&c.cot)opts.push({t:'🏡 놀러 가도 돼?',f:()=>{closeTalk();c.say('응! 우리 집으로 가자~',2);visitHouse(c);}});
+  if(r.p>=12&&c.cot&&c._atDoor&&performance.now()-c._atDoor<30000)opts.push({t:'🏡 놀러 가도 돼?',f:()=>{closeTalk();c.say('응! 우리 집으로 가자~',2);visitHouse(c);}});
   return opts;}
 // 매일 첫 대화 + 대화할 때마다 조금씩
 function frTalked(c){const F=frLoad(),k=frKey(c),r=F[k]||{p:0,day:'',talks:0,snack:'',told:0,last:0};const today=frDay();if(r.day!==today){r.day=today;r.talks=0;}r.talks++;F[k]=r;frSave(F);frAdd(c,r.talks===1?3:r.talks<=4?1:0);}
@@ -5066,6 +5066,18 @@ function heartCands(c){const P=save.prefs||{},lv=frLevel(frGet(c).p),hr=new Date
   if(P.sound==='바람 소리'&&day&&ENV.wx!=='rain')add('p-wind','바람 분다. 너 바람 소리 좋아한다고 했지.',4);
   if(P.season&&ENV.season&&({봄:'spring',여름:'summer',가을:'autumn',겨울:'winter'})[P.season]===ENV.season)add('p-season',`${P.season}이다. 너 ${P.season} 제일 좋아한다고 했잖아.`,2);
   // 툭 던지는 자기 얘기 (친해진 뒤)
+  // 아무 때나 참인 말: 주민 자기 얘기 + 곁에 있어 주기 (조언 없이)
+  {const rainy=ENV.wx==='rain',snowy=ENV.wx==='snow',morning=hr>=5&&hr<11;
+    add('g-nothing','오늘 별거 안 했어. 그래도 되는 날이었어.');add('g-zone','아까 멍때리다가 시간 다 갔어. 근데 좋았어.');
+    add('g-slow','나 요즘 천천히 하는 연습 중이야. 생각보다 잘 돼.');add('g-later','해야 할 거 하나 내일로 미뤘어. 내일의 나한테 맡겼어.');
+    add('g-laugh','아까 혼자 웃었어. 진짜 별것도 아닌 걸로.');add('g-sit','여기 그냥 앉아 있어도 돼. 나도 그럴 거야.');
+    add('g-glad','너 오니까 좋다. 그냥 그래.');add('g-quiet','말 안 해도 돼. 그냥 같이 있자.');
+    add('g-enough','오늘은 여기까지만 해도 충분한 것 같아.');add('g-mine','나는 내 속도대로 가는 중이야. 느려도 내 거니까.');
+    if(morning)add('g-morning','일어나기 싫었는데 결국 나왔어. 잘했다 나.');
+    if(evening)add('g-evening','하루 거의 다 갔다. 오늘도 그럭저럭 지나갔네.');
+    if(night)add('g-night','이 시간에 깨어 있네. 나도 잠이 안 와서 나왔어.');
+    if(rainy)add('g-rain','비 오는 날은 아무것도 안 해도 덜 미안해.');
+    if(snowy)add('g-snow','눈 오니까 다들 조용해지는 게 좋아.');}
   if(lv>=1){add('t-skip','나 어제 초대받은 데 안 갔어. 좀 미안했는데 그래도 쉬길 잘했어.');
     const others=residents.filter(q=>q!==c);if(others.length>=2){const o=others[frHash(c.name)%others.length];add('t-like',`${jo(o.name,'은','는')} 나 별로 안 좋아하는 것 같아. 근데 뭐 괜찮아. 다 좋아할 순 없지.`);}
     if(a('visit')!=null)add('t-pot','옛날 화분 버리고 새 화분 샀어. 정들었는데 깨져서 물이 새더라고.');
@@ -5085,7 +5097,7 @@ function heartAsk(c){const {t}=today(),lv=frLevel(frGet(c).p);
   if(!HST.mood&&lv>=1&&(t.mood==='hard'||t.mood==='tired')){HST.mood=true;heartUse(c,'q-mood');
     talkUI(c.name,'오늘 좀 조용하네. 괜찮아?',[{t:'응 괜찮아',f:()=>talkUI(c.name,'그래! 같이 좀 앉아 있자.',[{t:'응',f:closeTalk}])},
       {t:'사실 좀 속상해',f:()=>talkUI(c.name,pick(['그랬구나. 속상했겠다.','무슨 일인지 말 안 해도 돼. 옆에 있을게.','그랬구나. 오늘은 여기서 좀 쉬어.']),[{t:'고마워',f:()=>{c.smileT=2;closeTalk();}}])}]);return true;}
-  if(!HST.mood&&lv>=1&&!t.mood&&Math.random()<0.5){HST.mood=true;heartUse(c,'q-mood');
+  if(false){HST.mood=true;heartUse(c,'q-mood');
     talkUI(c.name,'오늘 기분 어때?',[{t:'좋아',f:()=>talkUI(c.name,'오 좋다! 나도 덩달아 좋아지네.',[{t:'헤헤',f:closeTalk}])},
       {t:'그냥 그래',f:()=>talkUI(c.name,'그냥 그런 날도 괜찮지. 나도 오늘 그래.',[{t:'응',f:closeTalk}])},
       {t:'좀 가라앉아',f:()=>talkUI(c.name,pick(['그런 날 있지. 나도 가끔 그래.','그렇구나. 오늘은 그냥 같이 있자.','말해 줘서 고마워. 여기 좀 있다 가.']),[{t:'응',f:()=>{c.smileT=2;closeTalk();}}])}]);return true;}
@@ -5123,9 +5135,9 @@ function heartBench(c){if(!c.seat||!c.seat.b)return false;const o=residents.find
 // 대화 시작 때 한 번: 순서대로 하나만 (하루 최대 4번, 주민마다 하루 1번)
 function heartTalk(c){if(!residents.includes(c))return false;if(heartBench(c))return true;
   if(heartLate(c))return true;if(heartWelcome(c))return true;
-  if((HST.n||0)>=4||HST.rd[c.id]===dKey())return false;
+  if((HST.n||0)>=6||HST.rd[c.id]===dKey())return false;
   if(heartPromise(c))return true;if(heartAsk(c))return true;
-  const C=heartCands(c);if(!C.length)return false;const top=Math.max(...C.map(x=>x.pri));if(top<3&&Math.random()>0.45)return false;
+  const C=heartCands(c);if(!C.length)return false;const top=Math.max(...C.map(x=>x.pri));
   const x=pick(C.filter(y=>y.pri===top));heartUse(c,x.k);talkUI(c.name,x.t,[{t:pick(['응','그치','헤헤']),f:()=>{c.smileT=1.8;closeTalk();}},...frMenu(c)]);return true;}
 // 7) 주민 편지: 실제로 함께한 일을 담아서, 사흘에 한 번쯤 우편함으로
 const RES_LET={spring:'저번에 같이 온천 갔던 날 좋았어.\n나 요즘 모두랑 잘 지내 보려고 좀 애썼거든. 근데 너랑 있을 땐 그런 생각이 안 들더라. 그냥 편했어.\n또 가자.',
@@ -5150,13 +5162,14 @@ function openTalk(c){
       {t:'나중에 알려줄게',f:()=>{save.lastQ=Date.now();talkUI(c.name,'좋아, 언제든지!',[{t:'응',f:closeTalk}]);}}]);
     return;}
   const P=save.prefs,lines=[...CHAT];
-  if(P.snack&&P.snack!=='딱히 없어')lines.push(`요즘도 ${P.snack} 좋아해? 나도 먹고 싶다…`);
-  if(P.place)lines.push(P.place==='우리 집'?'너희 집 아늑하더라~':`${P.place}에 가면 기분 좋아지지?`);
+  if(P.snack&&P.snack!=='딱히 없어')lines.push(`요즘도 ${P.snack} 좋아해? 나도 먹고 싶다`);
+  if(P.place&&P.place!=='우리 집')lines.push(`${P.place}에 가면 기분 좋아지지?`);
   if(P.season)lines.push(`${P.season} 되면 같이 놀자!`);
-  if(P.flower)lines.push(`${P.flower} 꽃이 많이 피었더라!`);
-  if(save.night)lines.push('밤에는 별이 참 예쁘다','졸리다… 하암');
-  frTalked(c);const T=frTaste(c),lv=frLevel(frGet(c).p);if(lv>=1&&Math.random()<0.35)lines.push(`요즘 ${T.hobby}에 푹 빠졌어~`,`${T.snack} 먹고 싶다…`);
-  talkUI(c.name,pick(lines),[...frMenu(c),{t:'또 봐!',f:()=>{c.say(pick(REPLY),2);c.smileT=1.6;closeTalk();}}]);
+  if(save.night)lines.push('밤에는 별이 참 예쁘다','졸리다. 하암');
+  if(ENV.wx!=='rain'&&ENV.wx!=='snow')lines.push(ENV.season==='summer'?'바람 시원하다':ENV.season==='winter'?'공기가 차다. 그래도 상쾌해':'바람 좋다');
+  frTalked(c);const T=frTaste(c),lv=frLevel(frGet(c).p);if(lv>=1&&Math.random()<0.35)lines.push(`요즘 ${T.hobby}에 푹 빠졌어~`,`${T.snack} 먹고 싶다`);
+  let line=pick(lines);if(Math.random()<0.4){const G=heartCands(c).filter(x=>x.k[0]==='g'&&HST.seen[x.k]!==dKey());if(G.length){const x=pick(G);HST.seen[x.k]=dKey();hsSave();line=x.t;}}
+  talkUI(c.name,line,[...frMenu(c),{t:'또 봐!',f:()=>{c.say(pick(REPLY),2);c.smileT=1.6;closeTalk();}}]);
 }
 function closeTalk(keep){$('talk').classList.add('hide');if(talking&&!keep){if(!evRestore(talking)){talking.task={phase:'do',t:1.5,age:0};talking.faceAt=null;}}else if(talking)talking._evPrev=null;talking=null;hero.faceAt=null;}
 $('talk').addEventListener('pointerdown',e=>{e.stopPropagation();idle=0;});
