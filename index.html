@@ -481,10 +481,10 @@ html body .pop{z-index:60!important}
 <div id="fade" style="position:fixed;inset:0;background:#fffaf2;opacity:0;pointer-events:none;transition:opacity .35s;z-index:4"></div>
 <div class="pop" id="pop" hidden><div class="popbox" role="dialog" aria-modal="true" aria-labelledby="popT"><b id="popT"></b><p id="popB"></p><button class="chip" type="button" id="popOk">알겠어요</button></div></div>
 <div class="err" id="err">3D 화면을 불러오지 못했어요.<br>잠시 후 다시 열어주세요.</div>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js" crossorigin="anonymous"></script>
 <script>
-(function(){var shown=0;function show(m){if(shown++>2)return;var d=document.getElementById('bvErr');if(!d){d=document.createElement('div');d.id='bvErr';d.style.cssText='position:fixed;left:10px;right:10px;bottom:90px;z-index:99;background:#fff2ee;color:#8a3a2a;border:1px solid #f3c6ad;border-radius:14px;padding:10px 12px;font:13px/1.4 sans-serif;white-space:pre-wrap;word-break:break-all;user-select:text;-webkit-user-select:text';document.body.appendChild(d);}d.textContent+=(d.textContent?'\n':'')+'⚠️ 오류: '+m;}
-window.addEventListener('error',function(e){show((e.message||'')+' @'+(e.lineno||'?')+':'+(e.colno||'?'));});window.addEventListener('unhandledrejection',function(e){var r=e.reason;if(r&&String(r.message||r).indexOf('abort')>=0)return;});window.__bvShow=show;})();
+(function(){var shown=0;function show(m){if(shown++>2)return;var d=document.getElementById('bvErr');if(!d){d=document.createElement('div');d.id='bvErr';d.style.cssText='position:fixed;left:10px;right:10px;bottom:90px;z-index:99;background:#fff2ee;color:#8a3a2a;border:1px solid #f3c6ad;border-radius:14px;padding:10px 12px;font:13px/1.4 sans-serif;white-space:pre-wrap;word-break:break-all;user-select:text;-webkit-user-select:text';d.onclick=function(){d.remove();};document.body.appendChild(d);}d.textContent+=(d.textContent?'\n':'')+'⚠️ 오류: '+m;}
+window.addEventListener('error',function(e){if(!e.lineno&&/^Script error\.?$/.test(e.message||''))return;show((e.message||'')+' @'+(e.lineno||'?')+':'+(e.colno||'?'));});window.addEventListener('unhandledrejection',function(e){var r=e.reason;if(r&&String(r.message||r).indexOf('abort')>=0)return;});window.__bvShow=show;})();
 </script>
 <script>
 {
