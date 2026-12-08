@@ -3141,14 +3141,6 @@ let fireSnd=null;
 let fireBuf=null;
 function fireBuffer(a){if(fireBuf)return fireBuf;const sr=a.sampleRate,D=12,N=Math.floor(sr*D),b=a.createBuffer(2,N,sr),L=b.getChannelData(0),R=b.getChannelData(1);
   const rnd=()=>Math.random()*2-1;
-  // 1) 불길이 일렁이는 '화르르' 바탕: 낮은~중간 대역 잡음이 불규칙하게 커졌다 작아졌다 (좌우 살짝 다르게)
-  for(const [C,seed] of [[L,0],[R,1]]){let b0=0,b1=0,b2=0,lp=0,lp2=0,hp=0,env=0.7,tgt=0.7,cnt=0,hs=0,hsp=0;
-    for(let k=0;k<N;k++){const w=rnd();
-      b0=0.99765*b0+w*0.0990460;b1=0.96300*b1+w*0.2965164;b2=0.57000*b2+w*1.0526913;const pink=(b0+b1+b2+w*0.1848)*0.11;   // 핑크 잡음
-      lp+=(pink-lp)*0.16;lp2+=(lp-lp2)*0.2;hp+=(lp2-hp)*0.03;const body=lp2-hp;   // 약 150~1000Hz 둥근 대역
-      if(--cnt<=0){cnt=Math.floor(sr*(0.04+Math.random()*0.12));tgt=0.35+Math.random()**0.7*0.9;}env+=(tgt-env)*0.0009;  // 일렁임
-      hs+=(w-hs)*0.6;const air=(w-hs)-hsp;hsp=(w-hs)*0.0;   // 아주 옅은 쉬익
-      C[k]+=body*1.5*env+air*0.012*env;}}
   // 2) 타닥: 나무가 갈라지는 아주 짧은 잡음 톡톡 (모여서 터지기도, 가끔 크게)
   const burst=(t0,A,len,cut,pan)=>{const s0=Math.floor(t0*sr),n=Math.max(8,Math.floor(len*sr)),gl=Math.cos((pan+1)*Math.PI/4),gr=Math.sin((pan+1)*Math.PI/4);let l=0;
     for(let k=0;k<n;k++){const x=k/n,e=x<0.04?x/0.04:Math.exp(-(x-0.04)*7);const w=rnd();l+=(w-l)*cut;const v=A*e*(w-l*0.7);const q=(s0+k)%N;L[q]+=v*gl;R[q]+=v*gr;}};
@@ -3162,7 +3154,7 @@ function fireBuffer(a){if(fireBuf)return fireBuf;const sr=a.sampleRate,D=12,N=Ma
   let mx=0;for(let k=0;k<N-X;k++)mx=Math.max(mx,Math.abs(L[k]),Math.abs(R[k]));const sc=0.9/Math.max(mx,1e-6);for(let k=0;k<N;k++){L[k]*=sc;R[k]*=sc;}
   fireBuf=b;return b;}
 function fireAmb(on){if(!save.settings.sound)on=false;try{if(on&&!fireSnd){ac=ac||mkAC();const src=ac.createBufferSource();src.buffer=fireBuffer(ac);src.loop=true;src.loopStart=0;src.loopEnd=src.buffer.duration-0.4;
-    const hs=ac.createBiquadFilter();hs.type='highshelf';hs.frequency.value=7000;hs.gain.value=-4;const g=ac.createGain();g.gain.value=0.0001;src.connect(hs);hs.connect(g);g.connect(ac.destination);src.start(0,Math.random()*12);g.gain.setTargetAtTime(0.42,ac.currentTime,1.0);fireSnd={src,g};}
+    const hs=ac.createBiquadFilter();hs.type='highshelf';hs.frequency.value=7000;hs.gain.value=-4;const g=ac.createGain();g.gain.value=0.0001;src.connect(hs);hs.connect(g);g.connect(ac.destination);src.start(0,Math.random()*12);g.gain.setTargetAtTime(0.3,ac.currentTime,1.0);fireSnd={src,g};}
   if(!on&&fireSnd){const F=fireSnd;fireSnd=null;F.g.gain.setTargetAtTime(0.0001,ac.currentTime,0.6);setTimeout(()=>{try{F.src.stop();}catch(e){}},3000);}}catch(e){}}
 let sizzleSnd=null;
 function sizzle(on){try{if(on&&!sizzleSnd&&save.settings.sound){ac=ac||mkAC();const src=ac.createBufferSource();src.buffer=nb();src.loop=true;const hp=ac.createBiquadFilter();hp.type='highpass';hp.frequency.value=3000;const g=ac.createGain();g.gain.value=0.0001;src.connect(hp);hp.connect(g);g.connect(ac.destination);src.start();g.gain.setTargetAtTime(0.012,ac.currentTime,0.4);sizzleSnd={src,g};}
@@ -3664,7 +3656,7 @@ function frMenu(c){const r=frGet(c),T=frTaste(c),today=frDay(),opts=[];
   if(r.snack!==today)opts.push({t:'🍪 간식 나눠 주기',f:()=>{const fav=Math.random()<0.5;const s=fav?T.snack:pick(SNACKS.filter(x=>x!==T.snack));const F=frLoad(),k=frKey(c);F[k]=Object.assign(frGet(c),{snack:today});frSave(F);
     c.pose='eat';c.eatKind='eat';setTimeout(()=>{if(c.pose==='eat')c.pose='stand';},2000);
     if(s===T.snack){frAdd(c,6);talkUI(c.name,`${s}! 내가 제일 좋아하는 거야! 어떻게 알았어? 🥹`,[{t:'헤헤',f:closeTalk}]);}else{frAdd(c,3);talkUI(c.name,`${s} 고마워! 맛있다~${Math.random()<0.5?` 아, 나 ${T.snack}도 엄청 좋아해!`:''}`,[{t:'기억할게',f:closeTalk}]);}}});
-  if(r.p>=12&&c.cot&&c._atDoor&&performance.now()-c._atDoor<30000)opts.push({t:'🏡 놀러 가도 돼?',f:()=>{closeTalk();c.say('응! 우리 집으로 가자~',2);visitHouse(c);}});
+  if(c.cot&&!visit.on)opts.push({t:'🏡 놀러 가도 돼?',f:()=>{talkUI(c.name,'응! 우리 집으로 가자~',[]);setTimeout(()=>{closeTalk();visitHouse(c);},900);}});
   return opts;}
 // 매일 첫 대화 + 대화할 때마다 조금씩
 function frTalked(c){const F=frLoad(),k=frKey(c),r=F[k]||{p:0,day:'',talks:0,snack:'',told:0,last:0};const today=frDay();if(r.day!==today){r.day=today;r.talks=0;}r.talks++;F[k]=r;frSave(F);frAdd(c,r.talks===1?3:r.talks<=4?1:0);}
