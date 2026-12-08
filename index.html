@@ -4351,9 +4351,9 @@ function newsShow(){const day=ONB.day||0;const n=NEWS[day];if(!n)return;let el=$
   requestAnimationFrame(()=>el.classList.remove('hide'));const close=()=>el.classList.add('hide');$('newsNo').onclick=close;if(n[2])$('newsGo').onclick=()=>{close();n[3]();};setTimeout(close,16000);}
 function onbDaily(){const k=dKey();if(ONB.last===k)return;ONB.last=k;ONB.day=(ONB.day||0)+1;onbSave(ONB);if(ONB.day>1&&ONB.day<NEWS.length)setTimeout(newsShow,5000);}
 // 첫 방문: 환영 → 이웃이 다가와 인사하며 오늘의 마음을 물어봄
-function onbStart(){const el=document.createElement('div');el.id='onbEl';el.innerHTML=`<div class="box"><h1>번아웃퇴치마을</h1><p>여기엔 해야 할 일도, 점수도 없어요.<br>천천히 걷고, 쉬고, 마음을 내려놓다 가요.</p><input id="onbName" maxlength="10" placeholder="닉네임을 정해 주세요 (나중에 바꿀 수 있어요)" autocomplete="off" style="width:100%;box-sizing:border-box;padding:13px 16px;border-radius:16px;border:1.5px solid #e6dccd;background:#fffdf8;font:17px Gowun Dodum,Noto Sans KR,Apple SD Gothic Neo,system-ui,sans-serif;color:#5a4a3a;margin:0 0 12px;text-align:center"><button type="button" class="go" id="onbGo">마을로 들어가기</button><button type="button" class="sub" id="onbLook">내 모습 먼저 꾸미기</button></div>`;
+function onbStart(){const el=document.createElement('div');el.id='onbEl';el.innerHTML=`<div class="box"><h1>번아웃퇴치마을</h1><p>여기엔 해야 할 일도, 점수도 없어요.<br>천천히 걷고, 쉬고, 마음을 내려놓다 가요.</p><input id="onbName" maxlength="10" placeholder="닉네임을 정해 주세요" autocomplete="off" style="width:100%;box-sizing:border-box;padding:13px 16px;border-radius:16px;border:1.5px solid #e6dccd;background:#fffdf8;font:17px Gowun Dodum,Noto Sans KR,Apple SD Gothic Neo,system-ui,sans-serif;color:#5a4a3a;margin:0 0 12px;text-align:center"><button type="button" class="go" id="onbGo">마을로 들어가기</button><button type="button" class="sub" id="onbLook">내 모습 먼저 꾸미기</button></div>`;
   document.body.appendChild(el);el.addEventListener('pointerdown',e=>e.stopPropagation());setAuto(false);
-  const leave=then=>{const nv=$('onbName')&&$('onbName').value.trim();if(nv)setNick(nv);else{save.nickAsked=true;persist();}el.classList.add('out');setTimeout(()=>el.remove(),900);then();};
+  const leave=then=>{const ni=$('onbName'),nv=ni&&ni.value.replace(/[<>&"']/g,'').trim();if(!nv){ni.focus();ni.placeholder='닉네임을 먼저 정해 주세요';ni.style.borderColor='#e8a27a';return;}setNick(nv);el.classList.add('out');setTimeout(()=>el.remove(),900);then();};
   $('onbGo').onclick=()=>leave(()=>setTimeout(onbGreet,1200));$('onbLook').onclick=()=>leave(()=>{openPanel(true);ONB.greetAfterPanel=true;});}
 function onbGreet(){if(ONB.greeted)return;const c=residents.find(r=>r.area==='out'&&!r.inHouse&&!r.task)||residents.find(r=>r.area==='out');if(!c)return;ONB.greeted=true;onbSave(ONB);
   const h=hero.g.position,d=c.g.position.clone().sub(h);d.y=0;if(d.length()<0.1)d.set(1,0,0);d.setLength(1.5);const to=h.clone().add(d);
@@ -4443,46 +4443,65 @@ function xmasTap(){const p=xmas.g.position,h=hero.g.position,d=Math.hypot(h.x-p.
 const XW_COL=[['빨강',0xff8a8a],['초록',0x8fd4a0],['노랑',0xffe08a],['하늘',0x9ad0ff]];
 const XW_RES={'낮잠':'내년에도 푹 자게 해 주세요. 꿈에 떡볶이도요','구름 구경':'친구들이랑 오래오래 같이 놀게 해 주세요!','산책':'다들 안 아프게. 그거면 됐다','별 보기':'조용한 밤이 많았으면','노래 흥얼거리기':'내년엔 축제 무대에서 노래하게 해 주세요!!','책 읽기':'좋아하는 문장을 더 많이 만나게 해 주세요','그림 그리기':'들키지 않는 장난 딱 하나만 성공하게 해 주세요','요리':'우리 동네 다들 따뜻하게 먹고 자게 해 주세요','나무 깎기':'천천히, 오래 쓰는 걸 만들고 싶다'};
 function xwYear(){const d=nowD();return d.getMonth()===0?d.getFullYear()-1:d.getFullYear();}
-function xwMine(){const s=xsLoad();return (s.wish&&s.wish[xwYear()])||[];}
+// 내 카드는 한 장 (어느 마을 트리에 걸었는지도 기억)
+function xwMine(){const s=xsLoad(),y=xwYear();let m=s.mine&&s.mine.y===y?s.mine:null;if(!m&&s.wish&&s.wish[y]&&s.wish[y].length){const w=s.wish[y][s.wish[y].length-1];m={y,t:w.t,col:w.col,a:w.a,ch:1};}return m;}
+function xwSetMine(m){const s=xsLoad();s.mine=m;if(s.wish)delete s.wish;xsSave(s);}
 const XWO_KEY='bv-xwo',XW_BAD=/(씨발|시발|ㅅㅂ|병신|ㅂㅅ|개새|좆|존나|지랄|꺼져|죽어|섹스|fuck|shit)/i;
+// 카드 보관함 (Supabase): 주소와 공개 키를 넣으면 마을마다 트리 카드가 쭉 남아요. 비어 있으면 접속한 사람끼리만 주고받아요.
+const SUPA={url:'',key:''};
+function xwDev(){let d='';try{d=localStorage.getItem('bv-dev')||'';if(d.length<16){d=Array.from(crypto.getRandomValues(new Uint8Array(16)),b=>b.toString(16).padStart(2,'0')).join('');localStorage.setItem('bv-dev',d);}}catch(e){d='x'+Math.random().toString(36).slice(2)+Date.now().toString(36);}return d;}
+const xwR={ch:null,list:[],t:0};
+async function xwApi(path,body){const r=await fetch(SUPA.url+path,{method:body?'POST':'GET',headers:{apikey:SUPA.key,Authorization:'Bearer '+SUPA.key,'Content-Type':'application/json'},body:body?JSON.stringify(body):undefined});if(!r.ok)throw new Error('supa '+r.status);return r.status===204?null:r.json().catch(()=>null);}
+async function xwFetch(force){if(!SUPA.url)return;const ch=net.ch||1;if(!force&&xwR.ch===ch&&Date.now()-xwR.t<60000)return;xwR.t=Date.now();
+  try{const L=await xwApi(`/rest/v1/tree_cards?ch=eq.${ch}&select=id,text,col&order=created_at.desc&limit=40`);if(Array.isArray(L)){xwR.ch=ch;xwR.list=L.filter(q=>q&&typeof q.text==='string'&&!XW_BAD.test(q.text)).map(q=>({id:q.id,t:q.text.replace(/[<>]/g,'').slice(0,40),col:XW_COL.some(c=>c[1]===q.col)?q.col:XW_COL[0][1]}));xwBuild();}}catch(e){}}
 function xwoLoad(){try{const o=JSON.parse(localStorage.getItem(XWO_KEY)||'{}');return o&&o.y===xwYear()?o:{y:xwYear(),list:[],hide:[]};}catch(e){return{y:xwYear(),list:[],hide:[]};}}
 function xwoSave(o){try{localStorage.setItem(XWO_KEY,JSON.stringify(o));}catch(e){}}
-function xwSend(){try{if(!isXmasSeason())return null;const m=xwMine();return m.length?m.map(w=>[String(w.t).slice(0,40),w.col]):null;}catch(e){return null;}}
-function xwGot(from,arr){const o=xwoLoad();let ch=false;for(const it of arr.slice(0,5)){if(!Array.isArray(it))continue;const t=String(it[0]||'').replace(/[<>]/g,'').slice(0,40).trim();if(!t||XW_BAD.test(t))continue;const col=XW_COL.some(q=>q[1]===it[1])?it[1]:XW_COL[0][1];const nm='';
-  if(o.list.some(q=>q.t===t&&q.from===nm))continue;o.list.push({t,col,from:nm,at:Date.now()});ch=true;}
-  if(ch){o.list=o.list.slice(-30);xwoSave(o);xwBuild();}}
-function xwAll(){const mine=xwMine().map((w,i)=>({t:w.t,col:w.col,me:true,i,a:w.a}));const res=residents.slice(0,6).map(c=>{const h=persHobby(c);return h&&XW_RES[h]?{t:XW_RES[h],col:XW_COL[frHash(c.name)%4][1],from:c.name}:null;}).filter(Boolean);const oo=xwoLoad(),others=oo.list.filter(q=>!oo.hide.includes(q.from+'|'+q.t)).slice(-14).map(q=>({t:q.t,col:q.col,from:q.from,other:true}));return res.concat(others,mine);}
+function xwSend(){try{if(SUPA.url||!isXmasSeason())return null;const m=xwMine();return m&&m.ch===(net.ch||1)?[[String(m.t).slice(0,40),m.col]]:null;}catch(e){return null;}}
+function xwGot(from,arr){if(SUPA.url)return;const o=xwoLoad();let ch=false;for(const it of arr.slice(0,1)){if(!Array.isArray(it))continue;const t=String(it[0]||'').replace(/[<>]/g,'').slice(0,40).trim();if(!t||XW_BAD.test(t))continue;const col=XW_COL.some(q=>q[1]===it[1])?it[1]:XW_COL[0][1];
+  if(o.list.some(q=>q.t===t&&q.ch===(net.ch||1)))continue;o.list.push({t,col,from:'',ch:net.ch||1,at:Date.now()});ch=true;}
+  if(ch){o.list=o.list.slice(-40);xwoSave(o);xwBuild();}}
+function xwAll(){const ch=net.ch||1,m=xwMine(),mine=m&&(m.ch||1)===ch?[{t:m.t,col:m.col,me:true,i:2,a:m.a}]:[];
+  const res=residents.slice(0,6).map(c=>{const h=persHobby(c);return h&&XW_RES[h]?{t:XW_RES[h],col:XW_COL[frHash(c.name)%4][1],from:c.name}:null;}).filter(Boolean);
+  const oo=xwoLoad(),hid=new Set(oo.hide);let others;
+  if(SUPA.url)others=(xwR.ch===ch?xwR.list:[]).filter(q=>!(m&&q.t===m.t&&q.col===m.col)&&!hid.has('|'+q.t)).slice(0,24).map(q=>({t:q.t,col:q.col,from:'',other:true}));
+  else others=oo.list.filter(q=>(q.ch||1)===ch&&!hid.has('|'+q.t)).slice(-14).map(q=>({t:q.t,col:q.col,from:'',other:true}));
+  return res.concat(others,mine);}
 let xwG=null;const xwCam={t:0,p:null};
 function xwBuild(){if(xwG){xmas.g.remove(xwG);xwG.traverse(o=>{if(o.geometry)o.geometry.dispose();const k=interact.indexOf(o);if(k>=0)interact.splice(k,1);});}xwG=new T.Group();xmas.g.add(xwG);
   const T4=[[1.25,1.0,0.55],[1.0,0.9,1.15],[0.78,0.8,1.7],[0.52,0.7,2.2]];
-  xwAll().forEach((w,n)=>{const ti=w.me?1+(w.i%2):[0,1,0,2,1,0,1,2,0,1,2,0,1,0,2,1,0,1][n%18],[r,h,y]=T4[ti],a=w.me&&w.a!=null?w.a+(w.i-2)*0.32:n*2.39996+0.3,yy=y+h*0.42,rr=r*(1-Math.max(0,(yy0=>(yy0-0.34-y)/h)(y+h*0.42)))+0.06;
+  xwAll().forEach((w,n)=>{const ti=w.me?1:[0,1,0,2,1,0,1,2,0,1,2,0,1,0,2,1,0,1][n%18],[r,h,y]=T4[ti],a=w.me&&w.a!=null?w.a:n*2.39996+0.3,yy=y+h*0.42,rr=r*(1-Math.max(0,(yy0=>(yy0-0.34-y)/h)(y+h*0.42)))+0.06;
     const cd=new T.Group();cd.position.set(Math.sin(a)*rr,yy,Math.cos(a)*rr);cd.rotation.y=a;xwG.add(cd);
     const pa=new T.Mesh(new T.BoxGeometry(0.26,0.34,0.02),clay(w.col,0.12));pa.position.y=-0.15;pa.rotation.x=0.12;cd.add(pa);
     const ln=new T.Mesh(new T.BoxGeometry(0.12,0.012,0.004),clay(0xffffff,0.05));ln.position.set(0,-0.12,0.012);ln.rotation.x=0.12;cd.add(ln);const ln2=ln.clone();ln2.position.y=-0.17;ln2.scale.x=0.7;cd.add(ln2);
     const st=cyl(0.004,0.004,0.06,clay(0xffe08a),4);st.position.y=-0.01;cd.add(st);const hit=new T.Mesh(new T.BoxGeometry(0.5,0.6,0.25),new T.MeshBasicMaterial({visible:false}));hit.position.y=-0.15;cd.add(hit);tagAll(cd,'xcard',w);});}
-function xwMenu(){if(!xmas.g.visible||talking||indoor)return;const mine=xwMine(),all=xwAll(),O=[];
-  if(mine.length<5)O.push({t:'소원 카드 걸기',f:()=>{closeTalk();xwWrite();}});
+function xwMenu(){if(!xmas.g.visible||talking||indoor)return;xwFetch();const m=xwMine(),ch=net.ch||1,all=xwAll(),O=[];let msg;
+  if(!m){O.push({t:'소원 카드 걸기',f:()=>{closeTalk();xwWrite();}});msg="바라는 걸 카드에 한 줄 적어서 걸 수 있어요. 한 사람당 한 장이고, 이 마을 트리에 '- 이웃 -'으로 걸려요.";}
+  else if((m.ch||1)===ch){O.push({t:'내 카드 보기',f:()=>{closeTalk();const i=all.findIndex(q=>q.me);xwRead(i<0?0:i);}});msg='내 카드는 이 마을 트리에 걸려 있어요.';}
+  else{O.push({t:'이 마을 트리로 옮겨 걸기',f:()=>{closeTalk();xwHang(m.t,m.col,true);}});msg=`내 카드는 ${m.ch}번 마을 트리에 걸려 있어요. 카드는 한 사람당 한 장이에요.`;}
   if(all.length)O.push({t:'걸린 카드 읽어 보기',f:()=>{closeTalk();xwRead(0);}});
-  O.push({t:'그냥 구경할래',f:closeTalk});
-  talkUI('크리스마스 트리',mine.length?`내가 건 카드 ${mine.length}장, 주민들 카드도 걸려 있어요.`:'바라는 걸 카드에 한 줄 적어서 걸 수 있어요. 내 카드는 '- 이웃 -'으로, 같은 마을에 들어온 사람들 트리에도 걸려요.',O);}
-function xwWrite(){const ex=v=>String(v).replace(/[&<>"']/g,q=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[q]));let col=XW_COL[0][1];
-  $('letPaper').innerHTML=`<h3>🎄 소원 카드</h3><p style="margin:0 0 8px;color:#8a7a66;font-size:15px">거창하지 않아도 돼요. 이웃들 트리에도 이름 없이 걸려요. 개인적인 이야기는 빼 주세요.</p><textarea id="xwTx" maxlength="40" placeholder="예) 내년엔 조금 더 푹 자기" style="min-height:70px"></textarea>
+  O.push({t:'그냥 구경할래',f:closeTalk});talkUI('크리스마스 트리',msg,O);}
+function xwHang(t,col,moved){const p0=xmas.g.position,f0=V(Math.sin(yaw),0,Math.cos(yaw)),lp=xmas.g.worldToLocal(V(p0.x,0,p0.z).add(f0.clone().multiplyScalar(3))),wa=Math.atan2(lp.x,lp.z),ch=net.ch||1;
+  xwSetMine({y:xwYear(),t,col,a:wa,ch,at:Date.now()});if(SUPA.url){xwApi('/rest/v1/rpc/hang_card',{p_device:xwDev(),p_ch:ch,p_text:t,p_col:col}).then(()=>xwFetch(true)).catch(()=>toast('카드를 보관함에 올리지 못했어요. 잠시 뒤 다시 걸어 주세요',3));}
+  net.lastSent='';xwBuild();
+  {const p=xmas.g.position,rt=V(Math.cos(yaw),0,-Math.sin(yaw));hero.task=null;hero.dest=null;hero.g.position.copy(V(p.x,0,p.z).add(rt.multiplyScalar(1.7)).add(f0.clone().multiplyScalar(0.7)));hero.faceAt=V(p.x,0,p.z);pitch=0.32;dist=8.5;xwCam.p=V(p.x,1.3,p.z).add(rt.clone().multiplyScalar(0.3));xwCam.t=performance.now()+6000;}
+  softChime&&softChime();hero.smileT=2.4;hero.say(moved?'여기로 옮겨 걸었다':pick(['걸었다','이루어지면 좋겠다','반짝반짝']),2.4);gcDay('소원 카드');}
+function xwWrite(){let col=XW_COL[0][1];
+  $('letPaper').innerHTML=`<h3>🎄 소원 카드</h3><p style="margin:0 0 8px;color:#8a7a66;font-size:15px">한 사람당 한 장이에요. 이 마을 트리에 이름 없이 '- 이웃 -'으로 걸려서 다른 이웃들도 볼 수 있어요. 개인적인 이야기는 빼 주세요.</p><textarea id="xwTx" maxlength="40" placeholder="예) 내년엔 조금 더 푹 자기" style="min-height:70px"></textarea>
    <div id="xwCol" style="display:flex;gap:10px;margin:10px 0">${XW_COL.map(([n,c],i)=>`<button type="button" data-c="${c}" aria-label="${n}" style="width:38px;height:38px;border-radius:50%;border:3px solid ${i?'transparent':'#8a7a66'};background:#${c.toString(16).padStart(6,'0')}"></button>`).join('')}</div>
    <div class="row"><button type="button" id="letNo">그만둘래</button><button type="button" class="go" id="xwGo">트리에 걸기</button></div>`;
   letEl.style.display='flex';const tx=$('xwTx');setTimeout(()=>tx.focus(),60);
   $('xwCol').querySelectorAll('button').forEach(b=>b.onclick=()=>{col=+b.dataset.c;$('xwCol').querySelectorAll('button').forEach(q=>q.style.borderColor='transparent');b.style.borderColor='#8a7a66';});
   $('letNo').onclick=()=>{letEl.style.display='none';};
-  $('xwGo').onclick=()=>{const t=tx.value.trim().slice(0,40);if(!t){tx.focus();return;}const s=xsLoad(),y=xwYear();s.wish=s.wish||{};const p0=xmas.g.position,f0=V(Math.sin(yaw),0,Math.cos(yaw)),lp=xmas.g.worldToLocal(V(p0.x,0,p0.z).add(f0.clone().multiplyScalar(3))),wa=Math.atan2(lp.x,lp.z);s.wish[y]=(s.wish[y]||[]).concat([{t,col,at:Date.now(),a:wa}]).slice(-5);xsSave(s);letEl.style.display='none';xwBuild();
-    {const p=xmas.g.position,rt=V(Math.cos(yaw),0,-Math.sin(yaw));hero.task=null;hero.dest=null;hero.g.position.copy(V(p.x,0,p.z).add(rt.multiplyScalar(1.7)).add(f0.clone().multiplyScalar(0.7)));hero.faceAt=V(p.x,0,p.z);pitch=0.32;dist=8.5;xwCam.p=V(p.x,1.3,p.z).add(rt.clone().multiplyScalar(0.3));xwCam.t=performance.now()+6000;}
-    softChime&&softChime();hero.smileT=2.4;hero.say(pick(['걸었다','이루어지면 좋겠다','반짝반짝']),2.4);gcDay('소원 카드');};}
+  $('xwGo').onclick=()=>{const t=tx.value.trim().slice(0,40);if(!t){tx.focus();return;}if(XW_BAD.test(t)){toast('그 말은 카드에 쓸 수 없어요',2.4);return;}letEl.style.display='none';xwHang(t,col,false);};}
 function xwRead(n){const all=xwAll();if(!all.length)return;{const p=xmas.g.position;xwCam.p=V(p.x,1.3,p.z);xwCam.t=performance.now()+4000;}n=(n+all.length)%all.length;const w=all[n],ex=v=>String(v).replace(/[&<>"']/g,q=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[q]));
   $('letPaper').innerHTML=`<h3>🎄 소원 카드</h3><div class="read" style="min-height:70px">${ex(w.t)}</div><p class="from">- ${w.me?'나':w.other?'이웃':ex(w.from)} -</p>
    <div class="row">${all.length>1?'<button type="button" id="xwNext">다음 카드</button>':''}${w.me?'<button type="button" id="xwDel">떼기</button>':''}${w.other?'<button type="button" id="xwHide">안 보기</button>':''}<button type="button" class="go" id="letOk">닫기</button></div>`;
   letEl.style.display='flex';$('letOk').onclick=()=>{letEl.style.display='none';};if($('xwNext'))$('xwNext').onclick=()=>xwRead(n+1);
-  if($('xwHide'))$('xwHide').onclick=()=>{const o=xwoLoad();o.hide.push(w.from+'|'+w.t);xwoSave(o);letEl.style.display='none';xwBuild();toast('이 카드는 이제 안 보여요',2);};
-  if($('xwDel'))$('xwDel').onclick=()=>{const s=xsLoad(),y=xwYear();if(s.wish&&s.wish[y]){s.wish[y].splice(w.i,1);xsSave(s);}letEl.style.display='none';xwBuild();};}
-function xwTap(w){const all=xwAll();const n=all.findIndex(q=>q.t===w.t&&(q.from||'')===(w.from||''));xwRead(n<0?0:n);}
-setTimeout(()=>{try{xwBuild();}catch(e){console.warn(e);}},1500);
+  if($('xwHide'))$('xwHide').onclick=()=>{const o=xwoLoad();o.hide.push('|'+w.t);xwoSave(o);letEl.style.display='none';xwBuild();toast('이 카드는 이제 안 보여요',2);};
+  if($('xwDel'))$('xwDel').onclick=()=>{xwSetMine(null);if(SUPA.url)xwApi('/rest/v1/rpc/remove_card',{p_device:xwDev()}).then(()=>xwFetch(true)).catch(()=>{});net.lastSent='';letEl.style.display='none';xwBuild();toast('카드를 뗐어요. 새로 걸 수 있어요',2.2);};}
+function xwTap(w){const all=xwAll();const n=all.findIndex(q=>q.t===w.t&&!!q.me===!!w.me&&(q.from||'')===(w.from||''));xwRead(n<0?0:n);}
+setTimeout(()=>{try{xwBuild();xwFetch(true);}catch(e){console.warn(e);}},1500);
+setInterval(()=>{try{if(SUPA.url&&hero.area==='town'&&xmas.g.visible&&!document.hidden)xwFetch();if(xwR.ch!==null&&xwR.ch!==(net.ch||1))xwFetch(true);}catch(e){}},15000);
 // 크리스마스 카드: 주민이 다가와 선물 상자를 건네고, 손글씨 카드를 펼쳐 봄
 const XCARDS=['올해 정말 애썼어. 잘한 날도, 버틴 날도 전부 너야. 메리 크리스마스!','네가 우리 동네에 와 줘서 좋았어. 내년에도 천천히, 같이 걷자.','쉬는 것도 잘 사는 거래. 오늘은 마음껏 쉬어! 메리 크리스마스 🎄','힘들었던 날의 너한테도 고맙다고 말해 주고 싶어. 수고 많았어.'];
 function xmasGift(){const s=xsLoad(),y=nowD().getFullYear();if(s['card'+y])return;const c=residents.filter(r=>r.area===hero.area&&!r.inHouse&&!r.inBed).sort((a,b)=>a.g.position.distanceTo(hero.g.position)-b.g.position.distanceTo(hero.g.position))[0];if(!c)return;
@@ -5685,7 +5704,7 @@ function mindCheckin(first){flowEnd();mind.cbt=null;mindAdd('ai',first?'어서 �
     flowBtns([...C.p.map(p=>({t:PRX[p][0],s:PRX[p][1]})),{t:'다른 연습 볼래요',s:''}],x=>{const p=C.p.find(p=>PRX[p][0]===x);if(p)runPrac(p);else mindPractice();});},{wrap:true});}
 // 마음 털어놓기: 적은 글은 저장도 전송도 하지 않고, 화면에서만 접어 보내요
 function mfVent(){mindBgm('relax');mindAdd('sys','마음 털어놓기\n누구에게도 보여 주지 않을 글이에요. 맞춤법도, 순서도 신경 쓰지 말고 떠오르는 대로 적어 보세요. 여기 적은 글은 저장되지도, 어디로 보내지지도 않아요.');
-  const parts=[];const one=()=>askText(parts.length?'더 꺼내고 싶은 게 있으면 이어서 적어요.':'무슨 일이 있었고, 어떤 마음이 들었나요?','편하게 적어 주세요',tx=>{if(!tx){done();return;}parts.push(tx);one();},parts.length?'다 적었어요':'');
+  const parts=[];const one=()=>mindAskText(parts.length?'더 꺼내고 싶은 게 있으면 이어서 적어요.':'무슨 일이 있었고, 어떤 마음이 들었나요?','편하게 적어 주세요',tx=>{if(!tx){done();return;}parts.push(tx);one();},parts.length?'다 적었어요':'');
   const done=()=>{flowEnd();if(!parts.length){mindAdd('ai','괜찮아요. 꺼내지 않아도, 여기까지 와서 마음을 들여다본 것만으로 충분해요.');mindPracticeAfter('');return;}
     mindAdd('ai','꺼내 줘서 고마워요. 적은 마음을 어떻게 할까요?');flowBtns([{t:'종이배에 실어 보내기',s:'물결 따라 멀리 흘려보내요'},{t:'꼭꼭 접어 두기',s:'오늘은 여기까지만 꺼내 둘래요'}],k=>{
       const st=document.createElement('div');st.className='mb sys stream';$('mindLog').appendChild(st);const lf=document.createElement('span');lf.className='leaf';lf.style.top='22px';lf.textContent=k.startsWith('종이배')?'오늘의 마음':'접어 둔 마음';st.appendChild(lf);$('mindLog').scrollTop=1e9;
@@ -5779,7 +5798,7 @@ function flowBtns(list,cb,opt={}){const w=document.createElement('div');w.classN
     b.onclick=()=>{if(w._done)return;if(opt.multi){sel.has(t)?sel.delete(t):sel.add(t);b.classList.toggle('on');return;}w._done=true;b.classList.add('on');row.querySelectorAll('.fb').forEach(x=>x!==b&&x.classList.add('dim'));cb(t);};row.appendChild(b);});
   if(opt.multi){const ok=document.createElement('button');ok.type='button';ok.className='fb go';ok.innerHTML='<b>다 골랐어요 ▶</b>';ok.onclick=()=>{if(w._done)return;w._done=true;row.querySelectorAll('.fb:not(.on)').forEach(x=>x!==ok&&x.classList.add('dim'));cb([...sel]);};row.appendChild(ok);}
   $('mindLog').appendChild(w);$('mindLog').scrollTop=1e9;return w;}
-function askText(q,ph,cb,skip){mindAdd('ai',q);$('mind').classList.add('typing');let sw=null;const fin=t=>{if(sw&&!sw._done){sw._done=true;sw.querySelectorAll('.fb').forEach(x=>x.classList.add('dim'));}cb(t);};mind.flow={onText:fin};$('mindTx').placeholder=ph||'편하게 적어 주세요';$('mindTx').focus&&setTimeout(()=>{try{$('mindTx').focus({preventScroll:true})}catch(e){}},50);
+function mindAskText(q,ph,cb,skip){mindAdd('ai',q);$('mind').classList.add('typing');let sw=null;const fin=t=>{if(sw&&!sw._done){sw._done=true;sw.querySelectorAll('.fb').forEach(x=>x.classList.add('dim'));}cb(t);};mind.flow={onText:fin};$('mindTx').placeholder=ph||'편하게 적어 주세요';$('mindTx').focus&&setTimeout(()=>{try{$('mindTx').focus({preventScroll:true})}catch(e){}},50);
   if(skip)sw=flowBtns([skip],()=>{if(!mind.flow||mind.flow.onText!==fin)return;mind.flow=null;$('mindTx').placeholder='편하게 적어 주세요';cb('');});}
 function flowEnd(){mind.flow=null;$('mind').classList.remove('typing');$('mindTx').placeholder='편하게 적어 주세요';}
 function mindPractice(){$('mindChips').innerHTML='';flowEnd();mind.cbt=null;mindAdd('ai','어떤 연습을 해 볼까요? 정답이나 점수는 없어요. 언제든 그만해도 돼요.');
@@ -5789,7 +5808,7 @@ function mindPractice(){$('mindChips').innerHTML='';flowEnd();mind.cbt=null;mind
 const TRAPS=[{t:'모 아니면 도',s:'완벽하지 않으면 다 실패처럼 느껴져요'},{t:'늘·절대',s:'한 번의 일을 언제나 그렇다고 넓혀요'},{t:'마음 읽기',s:'확인 없이 남의 속마음을 단정해요'},{t:'최악 예상',s:'안 좋은 결과를 미리 확신해요'},{t:'눈덩이 걱정',s:'작은 일이 큰 재앙이 될 것 같아요'},{t:'~해야만 해',s:'나나 남에게 엄격한 규칙을 세워요'},{t:'딱지 붙이기',s:'"나는 실패자야"처럼 나를 한 단어로'},{t:'다 내 탓',s:'내 책임이 아닌 것까지 떠안아요'},{t:'느낌이 곧 사실',s:'불안하니까 위험한 게 분명하다고 여겨요'},{t:'좋은 건 빼고 보기',s:'잘된 일은 운이라며 지나쳐요'},{t:'잘 모르겠어요',s:''}];
 const EMOS=['불안','슬픔','화','서운함','부끄러움','죄책감','외로움','무기력','답답함','두려움'];
 function pct(q,cb){mindAdd('ai',q);flowBtns(['10','30','50','70','90','100'],v=>cb(+v));}
-const askP=(q,ph,skip)=>new Promise(r=>askText(q,ph,r,skip));const btnP=(l,o)=>new Promise(r=>flowBtns(l,r,o));const pctP=q=>new Promise(r=>pct(q,r));
+const askP=(q,ph,skip)=>new Promise(r=>mindAskText(q,ph,r,skip));const btnP=(l,o)=>new Promise(r=>flowBtns(l,r,o));const pctP=q=>new Promise(r=>pct(q,r));
 async function cbtStart(pre){pre=pre&&pre.k?pre:null;const R={at:Date.now()};mind.cbt=R;
   mindAdd('sys','생각 점검하기\n마음이 크게 흔들렸던 한 장면을 골라, 그때의 생각이 얼마나 사실에 맞는지 함께 살펴봐요. 생각을 바꾸라는 게 아니라, 다른 시선도 있는지 넓혀 보는 거예요.');
   if(pre&&pre.sit){mindAdd('ai',`제가 들은 상황은 이랬어요.\n"${pre.sit}"\n이대로 시작해도 될까요?`);const k=await btnP(['네, 맞아요','제가 다시 적을게요']);if(k==='네, 맞아요')R.sit=pre.sit;}
@@ -5826,7 +5845,7 @@ function mfBreath(){mindBgm('relax');mindAdd('ai','얼마 동안 해 볼까요?'
   w.querySelector('button').onclick=()=>{stop=true;w.querySelector('button').remove();p.textContent='여기까지도 충분해요.';mindPracticeAfter('호흡 명상을 하다가 중간에 멈췄어요.');};requestAnimationFrame(step);});}
 function mfGround(){mindBgm('relax');const S=[[5,'눈에 보이는 것 다섯 가지를 천천히 찾아봐요. 색이나 모양까지 자세히.'],[4,'몸에 닿는 감촉 네 가지를 느껴 봐요. 옷, 의자, 발바닥, 손끝….'],[3,'들리는 소리 세 가지에 귀 기울여 봐요. 아주 작은 소리도 좋아요.'],[2,'맡을 수 있는 냄새 두 가지를 찾아봐요. 잘 안 나면 좋아하는 냄새를 떠올려도 돼요.'],[1,'입안의 맛 한 가지를 느껴 봐요. 물을 한 모금 마셔도 좋아요.']];let i=0;
   mindAdd('sys','5·4·3·2·1 감각 깨우기\n마음이 붕 떠 있거나 불안할 때, 감각으로 지금 여기에 돌아오는 연습이에요. 적어도 되고, 마음속으로만 해도 돼요.');
-  const nx=()=>{if(i>=S.length){flowEnd();mindAdd('ai','지금 여기로 돌아왔어요. 몸이 조금 무거워지거나 발바닥이 느껴지나요? 그게 지금에 머무는 느낌이에요.');mindPracticeAfter('감각 깨우기를 다섯 단계 모두 했어요.');return;}const [n,q]=S[i++];askText(`${n}. ${q}`,'떠오른 걸 적거나, 아래 버튼을 눌러요',()=>nx(),'다 찾았어요');};nx();}
+  const nx=()=>{if(i>=S.length){flowEnd();mindAdd('ai','지금 여기로 돌아왔어요. 몸이 조금 무거워지거나 발바닥이 느껴지나요? 그게 지금에 머무는 느낌이에요.');mindPracticeAfter('감각 깨우기를 다섯 단계 모두 했어요.');return;}const [n,q]=S[i++];mindAskText(`${n}. ${q}`,'떠오른 걸 적거나, 아래 버튼을 눌러요',()=>nx(),'다 찾았어요');};nx();}
 function mfBody(){mindBgm('relax');const P=['편하게 앉거나 기대요. 눈은 감아도, 한 곳을 바라봐도 좋아요. 숨을 두 번 천천히 쉬어요.','발바닥과 발가락에 주의를 보내요. 따뜻한지, 차가운지, 바닥에 닿는 느낌은 어떤지.','종아리와 무릎, 허벅지로 천천히 올라와요. 힘이 들어간 곳이 있다면 숨을 내쉬며 살짝 풀어요.','배와 허리. 숨 쉴 때 배가 부풀었다 가라앉는 걸 느껴 봐요.','가슴과 등. 심장이 뛰는 느낌이나 등이 기댄 느낌을 그대로 알아차려요.','어깨와 팔, 손. 어깨가 올라가 있다면 한 번 툭 내려놓아요.','목과 얼굴. 턱, 눈썹 사이, 이마의 힘을 풀어요.','마지막으로 몸 전체를 한 번에 느껴 봐요. 어떤 느낌이든 바꾸려 하지 않고 그대로 두어요.'];let i=0,tm=null;
   const w=document.createElement('div');w.className='mb sys breath';w.innerHTML='<p></p><div class="fBtns"><button type="button" class="fb">다음</button><button type="button" class="fb">그만하기</button></div>';$('mindLog').appendChild(w);const p=w.querySelector('p'),[bn,bs]=w.querySelectorAll('button');
   const end=(msg,full)=>{clearTimeout(tm);w.querySelector('.fBtns').remove();p.textContent=msg;mindPracticeAfter(full?'몸 훑어보기를 끝까지 했어요.':`몸 훑어보기를 ${i}/${P.length}단계까지 하고 멈췄어요.`);};
@@ -5834,7 +5853,7 @@ function mfBody(){mindBgm('relax');const P=['편하게 앉거나 기대요. 눈�
   bn.onclick=go;bs.onclick=()=>end('여기까지도 충분해요.');go();}
 function mfLeaves(){mindBgm('relax');mindAdd('sys','생각 흘려보내기\n잔잔한 시냇물 위로 나뭇잎이 떠내려간다고 떠올려 봐요. 떠오르는 생각을 하나씩 적으면, 나뭇잎에 올려 물결 따라 흘려보낼게요. 생각을 없애려는 게 아니라, 생각과 나 사이에 작은 거리를 두는 연습이에요.');
   const st=document.createElement('div');st.className='mb sys stream';$('mindLog').appendChild(st);let n=0;const L=[];
-  const one=()=>{askText(n?'또 떠오르는 생각이 있나요?':'지금 떠오르는 생각 하나를 적어 볼까요?','예) 내일 발표 망칠 것 같아',tx=>{if(!tx){flowEnd();mindAdd('ai',n?`생각 ${n}개를 흘려보냈어요. 생각은 또 떠오르겠지만, 그때마다 '아, 이런 생각이 왔구나' 하고 나뭇잎에 올려 두면 돼요.`:'괜찮아요. 떠오르는 게 없다는 것도 지금의 마음이에요.');mindPracticeAfter(`생각 ${n}개를 나뭇잎에 올려 흘려보냈어요${L.length?': '+L.join(' / '):''}.`);return;}n++;L.push(tx.slice(0,40));
+  const one=()=>{mindAskText(n?'또 떠오르는 생각이 있나요?':'지금 떠오르는 생각 하나를 적어 볼까요?','예) 내일 발표 망칠 것 같아',tx=>{if(!tx){flowEnd();mindAdd('ai',n?`생각 ${n}개를 흘려보냈어요. 생각은 또 떠오르겠지만, 그때마다 '아, 이런 생각이 왔구나' 하고 나뭇잎에 올려 두면 돼요.`:'괜찮아요. 떠오르는 게 없다는 것도 지금의 마음이에요.');mindPracticeAfter(`생각 ${n}개를 나뭇잎에 올려 흘려보냈어요${L.length?': '+L.join(' / '):''}.`);return;}n++;L.push(tx.slice(0,40));
     const lf=document.createElement('span');lf.className='leaf';lf.style.top=(8+Math.random()*36)+'px';lf.textContent=tx.slice(0,40);st.appendChild(lf);$('mindLog').appendChild(st);setTimeout(()=>lf.remove(),9000);$('mindLog').scrollTop=1e9;one();},'이제 됐어요');};one();}
 function mfStop(){mindBgm('relax');const S=['S · 멈춰요. 하던 일을 잠깐 내려놓아요.','T · 숨을 한 번 깊게 쉬어요. 들이마시고… 길게 내쉬어요.','O · 살펴봐요. 지금 몸은 어떤지, 어떤 감정과 생각이 있는지 그냥 알아차려요.','P · 이어가요. 지금 나에게 필요한 작은 한 가지를 골라 다시 시작해요.'];let i=0;
   const nx=()=>{if(i>=S.length){flowEnd();mindAdd('ai','1분 남짓 멈춰 갔어요. 하루 중 숨이 가빠질 때 언제든 꺼내 쓸 수 있어요.');mindPracticeAfter('STOP 연습을 끝까지 했어요.');return;}mindAdd('ai',S[i++]);flowBtns([i<S.length?'다음':'마치기'],nx);};
@@ -6872,8 +6891,8 @@ const panel=$('panel');let tab='me',selRes=null;
 const kindChips=(cur,attr)=>Object.entries(KINDS).map(([k,n])=>`<button type="button" class="chip${cur===k?' sel':''}" data-${attr}k="${k}">${n}</button>`).join('');
 const colorSw=(cur,attr)=>Object.entries(COLORS).map(([c,n])=>`<button type="button" class="sw${cur===c?' sel':''}" data-${attr}c="${c}" aria-label="${n}" style="background:${c}"></button>`).join('');
 function setNick(v){const n=String(v||'').replace(/[<>&"']/g,'').trim().slice(0,10);if(n===save.nick)return;save.nick=n;save.nickAsked=true;persist();try{net.lastSent='';}catch(e){}if(n){hero.say(`나는 ${n}!`,2);toast(`닉네임을 ${n}${josa(n,'으로','로')} 정했어요`,2);}}
-setTimeout(()=>{try{if(save.nick||save.nickAsked||!ONB||!ONB.done||talking||indoor||play&&play.on)return;const c=residents.filter(r=>r.area===hero.area&&!r.inHouse&&!r.inBed)[0];if(!c)return;save.nickAsked=true;persist();
-  talkUI(c.name,'참, 너 닉네임 아직 안 정했지? 정해 두면 다른 이웃들한테도 그렇게 보여.',[{t:'지금 정할게',f:()=>{closeTalk();openPanel(true);try{showTab('me');}catch(e){}setTimeout(()=>{const i=$('meName');i&&i.focus();},350);}},{t:'나중에',f:()=>talkEnd(c,'응! 언제든 메뉴에서 정하면 돼')}]);}catch(e){}},9000);
+async function askNick(){const no=$('askNo');no.style.display='none';let v=null;try{while(!v){v=await askText('닉네임을 정해 주세요','10자까지, 다른 이웃들에게 보여요',10,'');v=v&&v.replace(/[<>&"']/g,'').trim();}}finally{no.style.display='';}setNick(v);}
+setTimeout(()=>{try{if(save.nick||!ONB||!ONB.done||play&&play.on)return;askNick();}catch(e){}},2500);
 function drawMe(){{const i=$('meName');if(i&&document.activeElement!==i)i.value=save.nick||'';if(i&&!i._b){i._b=1;i.addEventListener('change',()=>setNick(i.value));i.addEventListener('keydown',e=>{if(e.key==='Enter')i.blur();});}}$('meKinds').innerHTML=kindChips(hero.look.kind,'m');$('meColors').innerHTML=colorSw(hero.look.color,'m');}
 function drawResList(){
   $('resList').innerHTML=residents.length?residents.map(c=>`<button type="button" class="res${c===selRes?' sel':''}" data-id="${esc(c.id)}"><i style="background:${c.look.color}"></i>${esc(c.name)}<small>${KINDS[c.look.kind]}</small></button>`).join('')
