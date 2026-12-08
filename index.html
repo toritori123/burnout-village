@@ -1685,7 +1685,7 @@ class Critter{
 }
 
 // ───── 주민 생활 (자동힐링도 같은 생활 규칙을 씀) ─────
-const GREET=['안녕!','왔구나~','오늘 날씨 좋다','산책 중이야?','반가워!'];
+const GREET=['안녕!','왔구나~','반가워!'];
 const TICKLE=['간지러워~','헤헤','왜애~','톡 건드렸지!','히히'];
 const CHAT=['저기 꽃 봤어?','배고프다','오늘 기분 좋아','너 오늘 귀엽다'];
 const REPLY=['응!','좋아~','헤헤','그러게!','나도!'];
@@ -3659,7 +3659,7 @@ function frMenu(c){const r=frGet(c),T=frTaste(c),today=frDay(),opts=[];
     talkUI(c.name,S[i],[{t:'들려줘서 고마워',f:()=>{frAdd(c,1);c.smileT=1.8;closeTalk();}}]);}});
   if(r.snack!==today)opts.push({t:'🍪 간식 나눠 주기',f:()=>{const fav=Math.random()<0.5;const s=fav?T.snack:pick(SNACKS.filter(x=>x!==T.snack));const F=frLoad(),k=frKey(c);F[k]=Object.assign(frGet(c),{snack:today});frSave(F);
     c.pose='eat';c.eatKind='eat';setTimeout(()=>{if(c.pose==='eat')c.pose='stand';},2000);
-    if(s===T.snack){frAdd(c,6);talkUI(c.name,`${s}! 내가 제일 좋아하는 거야! 어떻게 알았어? 🥹`,[{t:'헤헤',f:closeTalk}]);}else{frAdd(c,3);talkUI(c.name,`${s} 고마워! 맛있다~${Math.random()<0.5?` 아, 나 ${T.snack}도 엄청 좋아해!`:''}`,[{t:'기억할게',f:closeTalk}]);}}});
+    if(s===T.snack){frAdd(c,6);talkUI(c.name,`${s}! 내가 제일 좋아하는 거야! 어떻게 알았어?`,[{t:'그냥 감이야',f:()=>talkEnd(c,'헤헤 감 좋다. 고마워')},{t:'비밀이야',f:()=>talkEnd(c,'뭐야 궁금하잖아. 헤헤')}]);}else{frAdd(c,3);{const tip=Math.random()<0.5;talkUI(c.name,`${s} 고마워! 맛있다~${tip?` 아, 나 ${T.snack}도 엄청 좋아해!`:''}`,[tip?{t:'기억할게',f:()=>talkEnd(c,'헤헤 다음엔 기대할게')}:{t:'맛있게 먹어',f:()=>talkEnd(c,'응! 잘 먹을게')}]);}}}});
   
   return opts;}
 // 매일 첫 대화 + 대화할 때마다 조금씩
@@ -3668,11 +3668,12 @@ function frTalked(c){const F=frLoad(),k=frKey(c),r=F[k]||{p:0,day:'',talks:0,sna
 let frVisitT=60;
 function frTick(dt){if((frVisitT-=dt)>0)return;frVisitT=rand(150,260);if(craft.on||talking||indoor||auto||hero.task||camp.focus||party.on||fest.show)return;
   const cand=residents.filter(c=>c.area===hero.area&&!c.inHouse&&!c.inBed&&!c.campLock&&frGet(c).p>=8&&c.g.position.distanceTo(hero.g.position)<14);if(!cand.length)return;const c=pick(cand);
-  const {t}=today(),mood=t.mood;comeTalk(c,()=>{
-    if(mood==='tired'||mood==='hard')c.say(pick(['오늘 좀 지쳐 보여서 왔어. 괜찮아?','무리하지 마. 오늘은 같이 천천히 걷자']),3.2);
-    else if(Math.random()<0.5){const m=petalMats[frTaste(c).fl];hero.hold(m);c.say('길에서 예쁜 꽃 봐서 너 주려고 땄어!',3);}
-    else if(c.cot&&frGet(c).p>=12&&Math.random()<0.35){c.say('우리 집 놀러 올래? 차 끓여 줄게',3);setTimeout(()=>{if(talking||hero.task)return;talking=c;talkUI(c.name,'우리 집 놀러 올래? 차 끓여 줄게 ☕',[{t:'좋아, 가자!',f:()=>{closeTalk(true);talking=null;visitHouse(c);}},{t:'다음에 갈게',f:()=>{closeTalk();c.say('응! 언제든 와~',2);}}]);},1500);}
-    else c.say(pick(['오늘 어땠어? 나는 네 생각 났어','심심해서 놀러 왔지~','같이 산책할래?']),3);frAdd(c,1);},{stay:7});}
+  const {t}=today(),mood=t.mood;comeTalk(c,()=>{if(talking||indoor)return;talking=c;c.faceAt=hero.g.position.clone();
+    // 먼저 찾아와서 건네는 말은 대화창으로 (말에 맞는 대답 골라서)
+    if(mood==='tired'||mood==='hard')talkUI(c.name,'오늘 좀 지쳐 보여서 와 봤어. 괜찮아?',[{t:'응 괜찮아',f:()=>talkEnd(c,'그래. 그래도 오늘은 같이 천천히 있자')},{t:'조금 힘들어',f:()=>talkEnd(c,'그렇구나. 말해 줘서 고마워. 옆에 있을게')}]);
+    else if(Math.random()<0.5){const m=petalMats[frTaste(c).fl];hero.hold(m);talkUI(c.name,'오다가 예쁜 꽃이 있어서 하나 꺾어 왔어. 너 줄게!',[{t:'고마워!',f:()=>talkEnd(c,'헤헤 잘 어울린다')},{t:'예쁘다',f:()=>talkEnd(c,'그치? 보자마자 너 생각났어')}]);}
+    else talkUI(c.name,pick(['심심해서 놀러 왔어. 뭐 하고 있었어?','지나가다 보여서 와 봤어. 오늘 어땠어?']),[{t:'그냥 쉬고 있었어',f:()=>talkEnd(c,'좋다. 나도 옆에서 좀 쉴래')},{t:'산책 중이었어',f:()=>talkEnd(c,'오 좋다. 바람 좋은 데 있으면 알려 줘')}]);
+    frAdd(c,1);},{stay:7});}
 // 주민 집에 놀러 가기 (집 안을 그 친구 취향으로 바꿔서 보여 줌)
 const visit={on:false,c:null,orig:[]};
 const VTHEME=[[0xfff0d6,0xe8c39a,0xffd7a8],[0xe9f3ff,0xb8d2f0,0xcfe4ff],[0xf3ecff,0xcdbbef,0xe3d6ff],[0xeef8e8,0xb8d9a8,0xd6efc9],[0xfff0f3,0xf4bccb,0xffd3de]];
@@ -4630,7 +4631,7 @@ setInterval(()=>{try{if(SUPA.url&&hero.area==='town'&&xmas.g.visible&&!document.
 // 크리스마스 카드: 주민이 다가와 선물 상자를 건네고, 손글씨 카드를 펼쳐 봄
 const XCARDS=['올해 정말 애썼어. 잘한 날도, 버틴 날도 전부 너야. 메리 크리스마스!','네가 우리 동네에 와 줘서 좋았어. 내년에도 천천히, 같이 걷자.','쉬는 것도 잘 사는 거래. 오늘은 마음껏 쉬어! 메리 크리스마스 🎄','힘들었던 날의 너한테도 고맙다고 말해 주고 싶어. 수고 많았어.'];
 function xmasGift(){const s=xsLoad(),y=nowD().getFullYear();if(s['card'+y])return;const c=residents.filter(r=>r.area===hero.area&&!r.inHouse&&!r.inBed).sort((a,b)=>a.g.position.distanceTo(hero.g.position)-b.g.position.distanceTo(hero.g.position))[0];if(!c)return;
-  const ok=comeTalk(c,()=>{talking=c;talkUI(c.name,'메리 크리스마스! 이거 너 주려고 준비했어 🎁',[{t:'우와, 열어 볼래!',f:()=>{closeTalk();talking=null;s['card'+y]=1;xsSave(s);softChime();xmasCard(c);}},{t:'고마워!',f:()=>{closeTalk();talking=null;s['card'+y]=1;xsSave(s);xmasCard(c);}}]);},{call:'메리 크리스마스~!'});if(!ok){s['card'+y]=0;}}
+  const ok=comeTalk(c,()=>{talking=c;talkUI(c.name,'메리 크리스마스! 이거 너 주려고 준비했어',[{t:'우와, 열어 볼래!',f:()=>{closeTalk();talking=null;s['card'+y]=1;xsSave(s);softChime();xmasCard(c);}},{t:'고마워!',f:()=>{closeTalk();talking=null;s['card'+y]=1;xsSave(s);xmasCard(c);}}]);},{call:'메리 크리스마스~!'});if(!ok){s['card'+y]=0;}}
 function xmasCard(c){const ex=v=>String(v).replace(/[&<>"']/g,q=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[q]));
   $('letPaper').innerHTML=`<h3>🎄 ${ex(c.name)}${josa(c.name,'이','가')} 준 크리스마스 카드</h3><div class="read">${ex(pick(XCARDS))}</div><p class="from">— ${ex(c.name)}${josa(c.name,'이','가')}</p><div class="row"><button type="button" class="go" id="letOk">고마워, ${ex(c.name)}${josa(c.name,'아','야')}</button></div>`;
   letEl.style.display='flex';$('letOk').onclick=()=>{letEl.style.display='none';c.smileT=2.4;c.say('헤헤, 내년에도 잘 부탁해!',2.6);hero.smileT=2;};}
@@ -5381,7 +5382,7 @@ const GC_CODE='burnoutvillage';
 function gcEvent(name){try{if(window.goatcounter&&window.goatcounter.count)window.goatcounter.count({path:'놀이/'+name,title:name,event:true});}catch(e){}}
 const gcOnce=new Set();function gcDay(name){const k=name+dKey();if(gcOnce.has(k))return;gcOnce.add(k);gcEvent(name);}
 if(/github\.io$/.test(location.hostname)){const sc=document.createElement('script');sc.async=true;sc.src='https://gc.zgo.at/count.js';sc.dataset.goatcounter=`https://${GC_CODE}.goatcounter.com/count`;document.head.appendChild(sc);}
-const BUILD='20261209035809';
+const BUILD='20261209074615';
 // 새 버전이 올라오면 알려 주기 (홈 화면 앱이 예전 화면을 붙잡고 있을 때를 위해)
 (function(){if(location.hostname.indexOf('github.io')<0)return;let shown=false;const chk=()=>{if(shown||document.hidden)return;fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{const m=t.match(/const BUILD='([^']+)'/);if(m&&m[1]!==BUILD&&!shown){shown=true;const b=document.createElement('button');b.type='button';b.textContent='마을이 새로워졌어요 · 눌러서 새로고침';b.style.cssText='position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom,0px) + 18px);z-index:90;border:0;border-radius:22px;padding:12px 20px;background:#fffaf2;color:#6a5a4a;box-shadow:0 6px 18px rgba(60,50,80,.22);font:16px Gowun Dodum,Noto Sans KR,Apple SD Gothic Neo,system-ui,sans-serif';b.onclick=()=>{try{persist();}catch(e){}location.reload();};b.addEventListener('pointerdown',e=>e.stopPropagation());document.body.appendChild(b);}}).catch(()=>{});};
   setTimeout(chk,20000);setInterval(chk,5*60000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)setTimeout(chk,1500);});})();
