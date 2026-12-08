@@ -1737,7 +1737,7 @@ function knockCottage(k){const c=k.c;doAt(hero,k.door.x+0.6*Math.sign(Math.rando
   sfx((ac,t)=>{for(const d of[0,0.22])nz(t+d,0.025,2400,1.6,0.012);});hero.say('똑똑~',1.2);
   const greet=()=>{c._atDoor=performance.now();c.faceAt=hero.g.position.clone();hero.faceAt=c.g.position.clone();c.smileT=1.8;c.say(pick(['어? 놀러 왔구나!','앗 너구나! 반가워','기다리고 있었어~']),2.4);setTimeout(()=>{if(hero.area===c.area&&!craft.on)openTalk(c);},1300);};
   if(c.inHouse){setTimeout(()=>{// 문 열고 나와서 맞아 줌
-      c.task=null;c.dest=null;c.path=null;c.inHouse=false;c.g.visible=true;const out=k.door.clone().lerp(k.center,-0.25);pushOut(out,0.5,c.area);c.g.position.copy(out);c.pose='stand';c.hop=null;
+      c.task={phase:'do',t:10,age:0};c.dest=null;c.path=null;c.inHouse=false;c._outAt=performance.now();c.g.visible=true;const out=k.door.clone().lerp(k.center,-0.25);pushOut(out,0.5,c.area);c.g.position.copy(out);c.pose='stand';c.hop=null;
       c.say('누구세요~',1);setTimeout(greet,700);},900);}
   else if(c.area===hero.area&&!c.inBed&&!c.inSpring&&!c.onPier&&!c.seat){setTimeout(()=>{c.say('앗 나 불렀어? 갈게~',2);c.task=null;
       const p=k.door.clone().lerp(k.center,-0.3);pushOut(p,0.5,c.area);doAt(c,p.x,p.z,'stand',4,{face:hero.g.position.clone(),start:greet});},800);}
@@ -1842,7 +1842,7 @@ ACT.window=(c)=>{const a=Math.PI+0.5;doAt(c,IX+Math.sin(a)*2.5*RS,IZ+Math.cos(a)
 ACT.home=(c,dur=rand(18,40))=>{const k=c.cot;if(!k){ACT.stroll(c);return;}
   doAt(c,k.door.x,k.door.z,'stand',dur,{face:k.center.clone(),start:()=>{const inP=k.door.clone().lerp(k.center,0.42);
       c.hop={a:c.g.position.clone(),b:inP,t:0,dur:0.6,h:0,cb:()=>{c.inHouse=true;c.g.visible=false;}};},
-    end:()=>{if(!c.inHouse)return;const inP=k.door.clone().lerp(k.center,0.42);c.g.visible=true;c.inHouse=false;c.g.position.copy(inP);
+    end:()=>{if(!c.inHouse)return;c._outAt=performance.now();const inP=k.door.clone().lerp(k.center,0.42);c.g.visible=true;c.inHouse=false;c.g.position.copy(inP);
       c.hop={a:inP,b:k.door.clone(),t:0,dur:0.6,h:0,cb:()=>{c.faceAt=null;if(Math.random()<0.4)c.say(pick(save.night?['아함~ 잘 잤다','밤공기 좋다']:['다녀오겠습니다~','오늘도 산책!','집 정리 끝!']),2.2);}};}});};
 ACT.tWander=(c)=>{const p=townPoint();doAt(c,p.x,p.z,'stand',rand(2,4));};
 // 탕 가장자리 자리: 바위에 기대 앉는 자리들, 이미 누가 있는 자리는 피해서 서로 겹치지 않게
@@ -1934,12 +1934,12 @@ function chooseTask(c,tp=false){
   else if(c.area==='in'){add(2,ACT.inWander);add(save.night?3:1,c2=>ACT.bed(c2));add(2,ACT.tea);add(1,ACT.window);}
   else if(save.night){
     if(c.isHero){add(2,ACT.pond);add(2,c2=>ACT.tree(c2,tp,true));add(1.5,ACT.sleepHome);add(1,ACT.stroll);}
-    else{if(c.cot)add(9,c2=>ACT.home(c2,rand(40,80)));else add(7,ACT.sleepHome);add(2,ACT.stroll);}
+    else{const rest=performance.now()-(c._outAt||-1e9)>90000;if(c.cot){if(rest)add(9,c2=>ACT.home(c2,rand(120,240)));}else add(7,ACT.sleepHome);add(2,ACT.stroll);}
   }else{
     const fav=c.isHero?save.prefs.place:null;
     if(!tp&&FALLEN.some(q=>!q.userData.claimed&&q.position.y<=0.15))add(4,ACT.fruit);add(3,ACT.wander);add(fav==='꽃밭'?4:2,ACT.sniff);add(fav==='나무 그늘'?3.5:1.6,ACT.tree);add(0.8,c2=>ACT.tree(c2,tp,true));add(fav==='연못'?3.5:1.5,ACT.pond);add(1,ACT.snack);if(!tp)add(2,ACT.social);
     if(c.isHero&&!tp)add(0.8,()=>doAt(c,TOWN.signTown.x,TOWN.signTown.z,'stand',0.4,{end:()=>{if(auto)goTown();}}));
-    if(!c.isHero&&c.cot&&!tp)add(1.6,ACT.home);
+    if(!c.isHero&&c.cot&&!tp&&performance.now()-(c._outAt||-1e9)>90000)add(1.6,ACT.home);
     if(c.isHero&&!tp&&COTS.length)add(0.6,()=>{const k=pick(COTS);doAt(c,k.door.x+1.2,k.door.z,'stand',4,{face:k.center.clone(),line:`${k.c.name}네 집 예쁘다`});});
     if(fav==='우리 집'&&c.isHero&&!tp)add(2,()=>{doAt(c,doorSpot.x,doorSpot.z,'stand',0.5,{end:()=>{if(auto&&c.isHero)enterHouse();}});});
   }
@@ -2058,6 +2058,7 @@ cv.addEventListener('pointerup',e=>{if(snowF.on||craft.on||tea.on||deco.grab)pts
   const was=pts.size;endPt(e);if(was!==1||dragged||multi)return;
   ndc.set(e.clientX/innerWidth*2-1,-(e.clientY/innerHeight)*2+1);ray.setFromCamera(ndc,camera);
   hint.classList.add('off');sayWin=performance.now()+6000;
+  if(xwG&&xmas.g.visible&&hero.area==='town'){const xh=ray.intersectObjects(xwG.children,true)[0];if(xh){let o=xh.object;while(o&&!o.userData.ref)o=o.parent;if(o&&o.userData.kind==='xcard'){xwTap(o.userData.ref);return;}}}
   const ch=ray.intersectObjects(critters.flatMap(c=>[c.torso,c.head]))[0];
   if(camp.mode){return;}
   if(snowF.on){const tc=ch&&ch.object.userData.critter;if(tc&&tc!==hero){throwBall(hero,tc.g.position.clone(),tc);return;}const gp=V();if(ray.ray.intersectPlane(ground,gp)){throwBall(hero,gp,snowF.foe&&snowF.foe.g.position.distanceTo(gp)<1.2?snowF.foe:null);}return;}
@@ -2089,6 +2090,7 @@ cv.addEventListener('pointerup',e=>{if(snowF.on||craft.on||tea.on||deco.grab)pts
     if(k==='pond'){ripple(oh.point.x,oh.point.z,0.06,0,1.6);ripple(oh.point.x,oh.point.z,0.06,0.25,1.6);boing(0.6,0.9);pondSurprise(oh.point);
       if(!care.mode)goPond(careMenu);return;}
     if(k==='mailbox'){mailTap();return;}
+    if(k==='xcard'){if(xmas.g.visible){xwTap(ref);return;}}
     if(k==='xmasTree'){if(xmas.g.visible){xmasTap();return;}}
     if(k==='house'){houseSw.v+=3;boing(0.5,0.7);doAt(hero,doorSpot.x,doorSpot.z,'stand',0.2,{end:enterHouse});return;}
     if(k==='exit'){doAt(hero,IX,IZ+2.7*RS,'stand',0.1,{end:exitHouse});return;}
@@ -3984,7 +3986,7 @@ function visitSetup(c){if(!indoor||indoorKind!=='house')return;visit.on=true;vis
     decoG.visible=false;if((function(){try{return homeArr!==undefined}catch(e){return false}})()&&homeArr)homeArr.visible=false;try{vdBuild(c);}catch(e){}$('placeTag').hidden=false;$('placeTag').textContent=`${c.name}네 집`;$('decoBtn').hidden=true;
     c._vOrig={area:c.area,pos:c.g.position.clone(),inHouse:c.inHouse};c.task=null;c.dest=null;c.inHouse=false;c.g.visible=true;c.area='in';c.g.scale.setScalar(0.72);c.campLock=true;const sp=V(IX+1.3*RS,0,IZ-1.65*RS);c.g.position.copy(sp);doAt(c,sp.x,sp.z,'stand',99999,{face:V(IX+1.3*RS,0,IZ)});
     doAt(hero,IX+1.3*RS,IZ+0.45*RS,'sit',99999,{face:V(IX+1.3*RS,0,IZ-0.6*RS),start:()=>{c.say(pick(['어서 와! 차 한잔 할래?','우리 집 어때? 헤헤','편하게 앉아~']),2.6);frAdd(c,4);
-      const stay=()=>visit.on&&visit.c===c&&indoor&&indoorKind==='house';setTimeout(()=>stay()&&talkUI(c.name,`${c.name}네 집이에요. ${frTaste(c).hobby} 좋아하는 게 집 곳곳에 보여요.`,[{t:'👀 집 구경하기',f:()=>{closeTalk(true);const PV=personaOf(c),L=(PV&&PV.vtalk)||VTALK[frTaste(c).hobby]||['편하게 둘러봐~'];c.say(pick(L),3);setTimeout(()=>stay()&&talkUI(c.name,pick(L),[{t:'멋지다!',f:()=>{closeTalk(true);c.smileT=1.5;c.say('헤헤 고마워',2);}}]),300);}},{t:'☕ 차 마시며 이야기',f:()=>{closeTalk(true);const PS=personaOf(c),S=FR_STORY[c.name]||(PS&&PS.story)||FR_STORY_GEN.map(x=>x.replace('{h}',frTaste(c).hobby).replace('{s}',frTaste(c).snack));talkUI(c.name,pick(S),[{t:'좋다…',f:()=>{closeTalk(true);c.say('또 와!',2);}}]);}},{t:'🏠 이제 갈게',f:()=>{closeTalk(true);exitHouse();}}]),2400);}});}
+      const stay=()=>visit.on&&visit.c===c&&indoor&&indoorKind==='house';setTimeout(()=>stay()&&talkUI(c.name,`${c.name}네 집이에요. ${frTaste(c).hobby} 좋아하는 게 집 곳곳에 보여요.`,[{t:'👀 집 구경하기',f:()=>{closeTalk(true);const PV=personaOf(c),L=(PV&&PV.vtalk)||VTALK[frTaste(c).hobby]||['편하게 둘러봐~'];c.say(pick(L),3);setTimeout(()=>stay()&&talkUI(c.name,pick(L),[{t:'멋지다!',f:()=>talkEnd(c,'헤헤 고마워')}]),300);}},{t:'☕ 차 마시며 이야기',f:()=>{closeTalk(true);const PS=personaOf(c),S=FR_STORY[c.name]||(PS&&PS.story)||FR_STORY_GEN.map(x=>x.replace('{h}',frTaste(c).hobby).replace('{s}',frTaste(c).snack));talkUI(c.name,pick(S),[{t:'좋다',f:()=>talkEnd(c,'헤헤 또 와!')}]);}},{t:'🏠 이제 갈게',f:()=>{closeTalk(true);exitHouse();}}]),2400);}});}
 function endVisit(){if(!visit.on)return;visit.on=false;try{if(!$('talk').classList.contains('hide'))closeTalk(true);}catch(e){}try{$('placeTag').textContent=inTown?'모두의 마을':inCamp?'캠핑장':'나의 동네';}catch(e){}try{vdClear();}catch(e){}visit.orig.forEach(q=>{q.m.color.setHex(q.c);if(q.e!==null&&q.m.emissive)q.m.emissive.setHex(q.e);});decoG.visible=true;if((function(){try{return homeArr!==undefined}catch(e){return false}})()&&homeArr)homeArr.visible=true;$('placeTag').hidden=true;$('decoBtn').hidden=false;
   const c=visit.c;if(c&&c._vOrig){c.g.scale.setScalar(1);c.area=c._vOrig.area;c.g.position.copy(c._vOrig.pos);c.campLock=false;c.task=null;c._vOrig=null;}hero.task=null;hero.pose='stand';c&&c.say('조심히 가~ 또 놀러 와!',2.4);}
 
@@ -4432,7 +4434,43 @@ function xmasTick(dt){const here=isXmasSeason()&&ENV.season==='winter';{const i=
 // 트리를 누르면: 가만히 바라보기
 function xmasTap(){const p=xmas.g.position,h=hero.g.position,d=Math.hypot(h.x-p.x,h.z-p.z)||1;const to=V(p.x+(h.x-p.x)/d*2,0,p.z+(h.z-p.z)/d*2);
   doAt(hero,to.x,to.z,'stand',4,{face:p.clone(),start:()=>{pitch=0.3;dist=7.5;yaw=clearYaw(V(p.x,0,p.z),dist,pitch,Math.atan2(to.x-p.x,to.z-p.z));hero.say(pick(['반짝반짝… 예쁘다','올 한 해도 수고했어, 나','불빛 보니까 마음이 몽글해져']),2.8);xmas.lights.forEach(m=>m.emissiveIntensity=2);
-    const s=xsLoad(),d2=nowD();if(d2.getMonth()===11&&d2.getDate()>=24&&d2.getDate()<=26&&!s['card'+d2.getFullYear()])setTimeout(xmasGift,1800);}});}
+    const s=xsLoad(),d2=nowD();if(d2.getMonth()===11&&d2.getDate()>=24&&d2.getDate()<=26&&!s['card'+d2.getFullYear()]){setTimeout(xmasGift,1800);return;}setTimeout(xwMenu,1300);}});}
+// 소원 카드: 트리에 카드 한 장 적어서 걸기 (주민들 카드도 걸려 있어요)
+const XW_COL=[['빨강',0xff8a8a],['초록',0x8fd4a0],['노랑',0xffe08a],['하늘',0x9ad0ff]];
+const XW_RES={'낮잠':'내년에도 푹 자게 해 주세요. 꿈에 떡볶이도요','구름 구경':'친구들이랑 오래오래 같이 놀게 해 주세요!','산책':'다들 안 아프게. 그거면 됐다','별 보기':'조용한 밤이 많았으면','노래 흥얼거리기':'내년엔 축제 무대에서 노래하게 해 주세요!!','책 읽기':'좋아하는 문장을 더 많이 만나게 해 주세요','그림 그리기':'들키지 않는 장난 딱 하나만 성공하게 해 주세요','요리':'우리 동네 다들 따뜻하게 먹고 자게 해 주세요','나무 깎기':'천천히, 오래 쓰는 걸 만들고 싶다'};
+function xwYear(){const d=nowD();return d.getMonth()===0?d.getFullYear()-1:d.getFullYear();}
+function xwMine(){const s=xsLoad();return (s.wish&&s.wish[xwYear()])||[];}
+function xwAll(){const mine=xwMine().map((w,i)=>({t:w.t,col:w.col,me:true,i,a:w.a}));const res=residents.slice(0,6).map(c=>{const h=persHobby(c);return h&&XW_RES[h]?{t:XW_RES[h],col:XW_COL[frHash(c.name)%4][1],from:c.name}:null;}).filter(Boolean);return res.concat(mine);}
+let xwG=null;const xwCam={t:0,p:null};
+function xwBuild(){if(xwG){xmas.g.remove(xwG);xwG.traverse(o=>{if(o.geometry)o.geometry.dispose();const k=interact.indexOf(o);if(k>=0)interact.splice(k,1);});}xwG=new T.Group();xmas.g.add(xwG);
+  const T4=[[1.25,1.0,0.55],[1.0,0.9,1.15],[0.78,0.8,1.7],[0.52,0.7,2.2]];
+  xwAll().forEach((w,n)=>{const ti=w.me?1+(w.i%2):[0,1,0,2,1,0,1,2,0,1,2,0,1,0,2,1,0,1][n%18],[r,h,y]=T4[ti],a=w.me&&w.a!=null?w.a+(w.i-2)*0.32:n*2.39996+0.3,yy=y+h*0.42,rr=r*(1-Math.max(0,(yy0=>(yy0-0.34-y)/h)(y+h*0.42)))+0.06;
+    const cd=new T.Group();cd.position.set(Math.sin(a)*rr,yy,Math.cos(a)*rr);cd.rotation.y=a;xwG.add(cd);
+    const pa=new T.Mesh(new T.BoxGeometry(0.26,0.34,0.02),clay(w.col,0.12));pa.position.y=-0.15;pa.rotation.x=0.12;cd.add(pa);
+    const ln=new T.Mesh(new T.BoxGeometry(0.12,0.012,0.004),clay(0xffffff,0.05));ln.position.set(0,-0.12,0.012);ln.rotation.x=0.12;cd.add(ln);const ln2=ln.clone();ln2.position.y=-0.17;ln2.scale.x=0.7;cd.add(ln2);
+    const st=cyl(0.004,0.004,0.06,clay(0xffe08a),4);st.position.y=-0.01;cd.add(st);const hit=new T.Mesh(new T.BoxGeometry(0.5,0.6,0.25),new T.MeshBasicMaterial({visible:false}));hit.position.y=-0.15;cd.add(hit);tagAll(cd,'xcard',w);});}
+function xwMenu(){if(!xmas.g.visible||talking||indoor)return;const mine=xwMine(),all=xwAll(),O=[];
+  if(mine.length<5)O.push({t:'소원 카드 걸기',f:()=>{closeTalk();xwWrite();}});
+  if(all.length)O.push({t:'걸린 카드 읽어 보기',f:()=>{closeTalk();xwRead(0);}});
+  O.push({t:'그냥 구경할래',f:closeTalk});
+  talkUI('크리스마스 트리',mine.length?`내가 건 카드 ${mine.length}장, 주민들 카드도 걸려 있어요.`:'바라는 걸 카드에 한 줄 적어서 걸 수 있어요. 내 카드는 나만 볼 수 있어요.',O);}
+function xwWrite(){const ex=v=>String(v).replace(/[&<>"']/g,q=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[q]));let col=XW_COL[0][1];
+  $('letPaper').innerHTML=`<h3>🎄 소원 카드</h3><p style="margin:0 0 8px;color:#8a7a66;font-size:15px">거창하지 않아도 돼요. 작은 바람도 좋아요.</p><textarea id="xwTx" maxlength="40" placeholder="예) 내년엔 조금 더 푹 자기" style="min-height:70px"></textarea>
+   <div id="xwCol" style="display:flex;gap:10px;margin:10px 0">${XW_COL.map(([n,c],i)=>`<button type="button" data-c="${c}" aria-label="${n}" style="width:38px;height:38px;border-radius:50%;border:3px solid ${i?'transparent':'#8a7a66'};background:#${c.toString(16).padStart(6,'0')}"></button>`).join('')}</div>
+   <div class="row"><button type="button" id="letNo">그만둘래</button><button type="button" class="go" id="xwGo">트리에 걸기</button></div>`;
+  letEl.style.display='flex';const tx=$('xwTx');setTimeout(()=>tx.focus(),60);
+  $('xwCol').querySelectorAll('button').forEach(b=>b.onclick=()=>{col=+b.dataset.c;$('xwCol').querySelectorAll('button').forEach(q=>q.style.borderColor='transparent');b.style.borderColor='#8a7a66';});
+  $('letNo').onclick=()=>{letEl.style.display='none';};
+  $('xwGo').onclick=()=>{const t=tx.value.trim().slice(0,40);if(!t){tx.focus();return;}const s=xsLoad(),y=xwYear();s.wish=s.wish||{};const p0=xmas.g.position,f0=V(Math.sin(yaw),0,Math.cos(yaw)),lp=xmas.g.worldToLocal(V(p0.x,0,p0.z).add(f0.clone().multiplyScalar(3))),wa=Math.atan2(lp.x,lp.z);s.wish[y]=(s.wish[y]||[]).concat([{t,col,at:Date.now(),a:wa}]).slice(-5);xsSave(s);letEl.style.display='none';xwBuild();
+    {const p=xmas.g.position,rt=V(Math.cos(yaw),0,-Math.sin(yaw));hero.task=null;hero.dest=null;hero.g.position.copy(V(p.x,0,p.z).add(rt.multiplyScalar(1.7)).add(f0.clone().multiplyScalar(0.7)));hero.faceAt=V(p.x,0,p.z);pitch=0.32;dist=8.5;xwCam.p=V(p.x,1.3,p.z).add(rt.clone().multiplyScalar(0.3));xwCam.t=performance.now()+6000;}
+    softChime&&softChime();hero.smileT=2.4;hero.say(pick(['걸었다','이루어지면 좋겠다','반짝반짝']),2.4);gcDay('소원 카드');};}
+function xwRead(n){const all=xwAll();if(!all.length)return;{const p=xmas.g.position;xwCam.p=V(p.x,1.3,p.z);xwCam.t=performance.now()+4000;}n=(n+all.length)%all.length;const w=all[n],ex=v=>String(v).replace(/[&<>"']/g,q=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[q]));
+  $('letPaper').innerHTML=`<h3>🎄 ${w.me?'내가 건 소원 카드':ex(w.from)+josa(w.from,'이','가')+' 건 카드'}</h3><div class="read" style="min-height:70px">${ex(w.t)}</div>
+   <div class="row">${all.length>1?'<button type="button" id="xwNext">다음 카드</button>':''}${w.me?'<button type="button" id="xwDel">떼기</button>':''}<button type="button" class="go" id="letOk">닫기</button></div>`;
+  letEl.style.display='flex';$('letOk').onclick=()=>{letEl.style.display='none';};if($('xwNext'))$('xwNext').onclick=()=>xwRead(n+1);
+  if($('xwDel'))$('xwDel').onclick=()=>{const s=xsLoad(),y=xwYear();if(s.wish&&s.wish[y]){s.wish[y].splice(w.i,1);xsSave(s);}letEl.style.display='none';xwBuild();};}
+function xwTap(w){const all=xwAll();const n=all.findIndex(q=>q.t===w.t&&(q.from||'')===(w.from||''));xwRead(n<0?0:n);}
+setTimeout(()=>{try{xwBuild();}catch(e){console.warn(e);}},1500);
 // 크리스마스 카드: 주민이 다가와 선물 상자를 건네고, 손글씨 카드를 펼쳐 봄
 const XCARDS=['올해 정말 애썼어. 잘한 날도, 버틴 날도 전부 너야. 메리 크리스마스!','네가 우리 동네에 와 줘서 좋았어. 내년에도 천천히, 같이 걷자.','쉬는 것도 잘 사는 거래. 오늘은 마음껏 쉬어! 메리 크리스마스 🎄','힘들었던 날의 너한테도 고맙다고 말해 주고 싶어. 수고 많았어.'];
 function xmasGift(){const s=xsLoad(),y=nowD().getFullYear();if(s['card'+y])return;const c=residents.filter(r=>r.area===hero.area&&!r.inHouse&&!r.inBed).sort((a,b)=>a.g.position.distanceTo(hero.g.position)-b.g.position.distanceTo(hero.g.position))[0];if(!c)return;
@@ -5330,7 +5368,9 @@ function heartTalk(c){if(!residents.includes(c))return false;if(heartBench(c))re
   if(heartPromise(c))return true;if(heartAsk(c))return true;
   const C=heartCands(c);if(!C.length)return false;const top=Math.max(...C.map(x=>x.pri));
   const x=pick(C.filter(y=>y.pri===top));heartUse(c,x.k);talkUI(c.name,x.t,[...heartRe(c,x),...frMenu(c)]);return true;}
-function heartRe(c,x){if(!x.re)return [{t:pick(['응','그치']),f:()=>{c.smileT=1.8;closeTalk();}}];return x.re.map(([a,b])=>({t:a,f:()=>{closeTalk();c.task={phase:'do',t:2.8,age:0};c.faceAt=hero.g.position.clone();c.smileT=1.8;c.say(b,2.8);}}));}
+function heartRe(c,x){if(!x.re)return [{t:pick(['응','그치']),f:()=>{c.smileT=1.8;closeTalk();}}];return x.re.map(([a,b])=>({t:a,f:()=>talkEnd(c,b)}));}
+function talkEnd(c,line){c.smileT=1.8;talkUI(c.name,line,[{t:pick(['응','헤헤','그래']),f:closeTalk}]);}
+function talkBye(c,line){c.smileT=1.6;talkUI(c.name,line,[]);const tk=talking;setTimeout(()=>{if(talking===tk&&!$('talkOpts').children.length)closeTalk();},1500);}
 // 7) 주민 편지: 실제로 함께한 일을 담아서, 사흘에 한 번쯤 우편함으로
 const RES_LET={spring:'저번에 같이 온천 갔던 날 좋았어.\n나 요즘 모두랑 잘 지내 보려고 좀 애썼거든. 근데 너랑 있을 땐 그런 생각이 안 들더라. 그냥 편했어.\n또 가자.',
   flower:'네가 준 꽃 아직 잘 있어.\n시든 잎 몇 개는 떼어 줬어. 그래야 남은 애들이 더 잘 피더라.\n고마워.',
@@ -5368,11 +5408,11 @@ function openTalk(c){
     :/먹고 싶다/.test(line)?[['나도 먹고 싶다','다음에 같이 먹자'],['맛있겠다','그치?']]:/푹 빠졌어/.test(line)?[['오 좋다','헤헤 재밌어'],['어떤 게 좋아?','그냥 하고 있으면 시간 가는 줄 몰라']]
     :/좋아해\?/.test(line)?[['응 아직도 좋아','그럴 줄 알았어'],['요즘은 좀 덜해','그럴 때도 있지']]:/같이 놀자/.test(line)?[['좋아','약속!']]
     :/별이|바람|공기|기분 좋아지지/.test(line)?[['그치','응응'],['진짜 그렇다','헤헤']]:[['그치','응응'],['헤헤','헤헤']];
-  const reOpts=RE.map(([a,b])=>({t:a,f:()=>{closeTalk();c.task={phase:'do',t:2.8,age:0};c.faceAt=hero.g.position.clone();c.smileT=1.8;c.say(b,2.6);}}));
-  const bye={t:'또 봐!',f:()=>{c.say(pick((PS&&PS.bye)||REPLY),2);c.smileT=1.6;closeTalk();}},fm=frMenu(c);
+  const reOpts=RE.map(([a,b])=>({t:a,f:()=>talkEnd(c,b)}));
+  const bye={t:'또 봐!',f:()=>talkBye(c,pick((PS&&PS.bye)||REPLY))},fm=frMenu(c);
   talkUI(c.name,line,[...reOpts,...fm,bye]);
 }
-function closeTalk(keep){$('talk').classList.add('hide');if(talking&&!keep){if(!evRestore(talking)){talking.task={phase:'do',t:1.5,age:0};talking.faceAt=null;}}else if(talking)talking._evPrev=null;talking=null;hero.faceAt=null;}
+function closeTalk(keep){$('talk').classList.add('hide');if(talking&&visit.on&&talking===visit.c){talking.task={phase:'do',t:99999,age:0};talking.faceAt=hero.g.position.clone();talking=null;hero.faceAt=null;return;}if(talking&&!keep){if(!evRestore(talking)){talking.task={phase:'do',t:1.5,age:0};talking.faceAt=null;}}else if(talking)talking._evPrev=null;talking=null;hero.faceAt=null;}
 $('talk').addEventListener('pointerdown',e=>{e.stopPropagation();idle=0;});
 
 // ───── 좋아하는 간식을 기억했다가 가져다주는 주민 ─────
@@ -5416,7 +5456,7 @@ function showPhoto(p){$('popT').textContent='우리 집 액자';$('popB').innerH
 function heroReset(){const h=hero;try{endFishing();}catch(e){}h.run=false;h.hop=null;h.seat=null;h.onPier=false;h.carried=false;
   if(h.inSpring||h.inWater){h.inSpring=false;h.inWater=false;try{springAmb(false);}catch(e){}}h.robeWait=false;h._booth=false;try{if(h.robeOn)setRobe(h,false);robeOnRock(false);}catch(e){}
   h.task=null;h.dest=null;h.path=null;h.pose='stand';h.faceAt=null;h.g.position.y=0;}
-function fadeDo(fn){const f=$('fade');f.style.opacity=1;setTimeout(()=>{try{critters.forEach(c=>{c.bubT=0;c.bub.style.opacity=0;});}catch(e){}fn();f.style.opacity=0;},360);}
+function fadeDo(fn){const f=$('fade');f.style.opacity=1;setTimeout(()=>{try{critters.forEach(c=>{c.bubT=0;c.bub.style.opacity=0;});}catch(e){}try{fn();}catch(e){console.error(e);try{window.__bvReport&&window.__bvReport('fade: '+(e&&e.message)+' @'+String(e&&e.stack||'').split('\n')[1]);}catch(_){}}finally{f.style.opacity=0;}},360);}
 let indoorKind='house';
 function enterHouse(){if(indoor||inTown)return;fadeDo(()=>{heroReset();
   indoor=true;indoorKind='house';hero.g.scale.setScalar(0.72);outCam={yaw,pitch,dist};yaw=0;pitch=0.9;dist=12.5;
@@ -6905,7 +6945,7 @@ function frame(now){
   spr(houseSw,90,8);house.scale.set(HS*(1+houseSw.x*0.03),HS*(1-houseSw.x*0.05),HS*(1+houseSw.x*0.03));
   for(const r of ripples){const u=r.userData;if(u.t<1){u.t+=dt*1.3;const q=Math.max(0,u.t);r.scale.setScalar(1+q*(u.size||2.2));r.material.opacity=u.t<0?0:(1-q)*0.9;}else r.material.opacity=0;}
   if(save.night)for(const f of FIRE){const u=f.userData;f.position.set(u.b.x+Math.sin(t*0.5+u.ph)*0.8,u.h+Math.sin(t*1.3+u.ph)*0.3,u.b.z+Math.cos(t*0.4+u.ph)*0.8);f.scale.setScalar(0.6+0.5*Math.abs(Math.sin(t*2+u.ph)));}
-  {const want=(sleepSeq.on&&sleepSeq.focus)?sleepSeq.focus.clone():hero.inBed?hero.g.localToWorld(V(0,0.8,0)):(mind.focus&&hero.area==='mind')?hero.g.position.clone().lerp(listener.g.position,0.5):(party.on&&hero.area==='town')?party.g.position.clone():(bloom.on&&gardenPos)?gardenPos.clone():care.cam?(care.track&&care.track.parent?care.track.position.clone():care.stream&&creek.focus?creek.focus.clone().lerp(hero.g.position,0.4):hero.g.position.clone().lerp(V(PX,0,PZ),0.45)):(camp.focus&&camp.pos)?(camp.inTent?camp.g.localToWorld(V(-1.6,0,-3.2)):camp.mode==='bbq'?camp.grill.getWorldPosition(V()):camp.pos.clone().add(V(Math.sin(yaw)*2.3,0,Math.cos(yaw)*2.3))):(snowF.on&&snowF.E)?snowF.H.clone().lerp(snowF.E,0.5).addScaledVector(snowF.S,0.6):(fest.focus&&fest.stage)?(fest.fwOn?fest.stage.localToWorld(V(0,0,-2)):fest.stage.position.clone()):(indoor&&AREAS[hero.area]&&hero.area!=='out')?hero.g.position.clone().lerp(V(AREAS[hero.area].x,0,AREAS[hero.area].z),0.3):hero.g.position.clone();want.y=0;camFocus.lerp(want,Math.min(1,dt*(sleepSeq.on?1.1:hero.inBed?1.6:6)));}
+  {const want=(xwCam.t>performance.now()&&!hero.dest&&hero.area==='town')?xwCam.p.clone():(sleepSeq.on&&sleepSeq.focus)?sleepSeq.focus.clone():hero.inBed?hero.g.localToWorld(V(0,0.8,0)):(mind.focus&&hero.area==='mind')?hero.g.position.clone().lerp(listener.g.position,0.5):(party.on&&hero.area==='town')?party.g.position.clone():(bloom.on&&gardenPos)?gardenPos.clone():care.cam?(care.track&&care.track.parent?care.track.position.clone():care.stream&&creek.focus?creek.focus.clone().lerp(hero.g.position,0.4):hero.g.position.clone().lerp(V(PX,0,PZ),0.45)):(camp.focus&&camp.pos)?(camp.inTent?camp.g.localToWorld(V(-1.6,0,-3.2)):camp.mode==='bbq'?camp.grill.getWorldPosition(V()):camp.pos.clone().add(V(Math.sin(yaw)*2.3,0,Math.cos(yaw)*2.3))):(snowF.on&&snowF.E)?snowF.H.clone().lerp(snowF.E,0.5).addScaledVector(snowF.S,0.6):(fest.focus&&fest.stage)?(fest.fwOn?fest.stage.localToWorld(V(0,0,-2)):fest.stage.position.clone()):(indoor&&AREAS[hero.area]&&hero.area!=='out')?hero.g.position.clone().lerp(V(AREAS[hero.area].x,0,AREAS[hero.area].z),0.3):hero.g.position.clone();want.y=0;camFocus.lerp(want,Math.min(1,dt*(sleepSeq.on?1.1:hero.inBed?1.6:6)));}
   camPos.lerp(camFocus.clone().add(camOffset()),Math.min(1,dt*(pts.size?12:4)));
   camera.position.copy(camPos);if(typeof sunFollow==='function')sunFollow();occTick(dt);nearTick();
   {const tg=V(camFocus.x,1,camFocus.z),tilt=Math.max(0,LOW-pitch);
