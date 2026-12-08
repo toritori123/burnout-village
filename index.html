@@ -376,8 +376,8 @@ html body .pop{z-index:60!important}
     <button class="tab" type="button" data-tab="close">닫기</button>
   </div>
   <div id="tab-me">
-    <h3>내 이름</h3>
-    <input id="meName" maxlength="10" placeholder="마을에서 불릴 이름 (10자까지)" autocomplete="off" style="width:100%;box-sizing:border-box;padding:12px 14px;border-radius:14px;border:1.5px solid #e6dccd;background:#fffdf8;font:17px Gowun Dodum,Noto Sans KR,Apple SD Gothic Neo,system-ui,sans-serif;color:#5a4a3a;margin-bottom:6px">
+    <h3>닉네임</h3>
+    <input id="meName" maxlength="10" placeholder="닉네임을 정해 주세요 (10자까지)" autocomplete="off" style="width:100%;box-sizing:border-box;padding:12px 14px;border-radius:14px;border:1.5px solid #e6dccd;background:#fffdf8;font:17px Gowun Dodum,Noto Sans KR,Apple SD Gothic Neo,system-ui,sans-serif;color:#5a4a3a;margin-bottom:6px">
     <h3 class="lb">어떤 친구로 할까?<button class="qm" type="button" data-help="me" aria-label="내 캐릭터 설명">?</button></h3>
     <div class="row" id="meKinds"></div>
     <h3>몸 색깔</h3>
@@ -4351,7 +4351,7 @@ function newsShow(){const day=ONB.day||0;const n=NEWS[day];if(!n)return;let el=$
   requestAnimationFrame(()=>el.classList.remove('hide'));const close=()=>el.classList.add('hide');$('newsNo').onclick=close;if(n[2])$('newsGo').onclick=()=>{close();n[3]();};setTimeout(close,16000);}
 function onbDaily(){const k=dKey();if(ONB.last===k)return;ONB.last=k;ONB.day=(ONB.day||0)+1;onbSave(ONB);if(ONB.day>1&&ONB.day<NEWS.length)setTimeout(newsShow,5000);}
 // 첫 방문: 환영 → 이웃이 다가와 인사하며 오늘의 마음을 물어봄
-function onbStart(){const el=document.createElement('div');el.id='onbEl';el.innerHTML=`<div class="box"><h1>번아웃퇴치마을</h1><p>여기엔 해야 할 일도, 점수도 없어요.<br>천천히 걷고, 쉬고, 마음을 내려놓다 가요.</p><input id="onbName" maxlength="10" placeholder="뭐라고 불러 줄까요? (안 적어도 돼요)" autocomplete="off" style="width:100%;box-sizing:border-box;padding:13px 16px;border-radius:16px;border:1.5px solid #e6dccd;background:#fffdf8;font:17px Gowun Dodum,Noto Sans KR,Apple SD Gothic Neo,system-ui,sans-serif;color:#5a4a3a;margin:0 0 12px;text-align:center"><button type="button" class="go" id="onbGo">마을로 들어가기</button><button type="button" class="sub" id="onbLook">내 모습 먼저 꾸미기</button></div>`;
+function onbStart(){const el=document.createElement('div');el.id='onbEl';el.innerHTML=`<div class="box"><h1>번아웃퇴치마을</h1><p>여기엔 해야 할 일도, 점수도 없어요.<br>천천히 걷고, 쉬고, 마음을 내려놓다 가요.</p><input id="onbName" maxlength="10" placeholder="닉네임을 정해 주세요 (나중에 바꿀 수 있어요)" autocomplete="off" style="width:100%;box-sizing:border-box;padding:13px 16px;border-radius:16px;border:1.5px solid #e6dccd;background:#fffdf8;font:17px Gowun Dodum,Noto Sans KR,Apple SD Gothic Neo,system-ui,sans-serif;color:#5a4a3a;margin:0 0 12px;text-align:center"><button type="button" class="go" id="onbGo">마을로 들어가기</button><button type="button" class="sub" id="onbLook">내 모습 먼저 꾸미기</button></div>`;
   document.body.appendChild(el);el.addEventListener('pointerdown',e=>e.stopPropagation());setAuto(false);
   const leave=then=>{const nv=$('onbName')&&$('onbName').value.trim();if(nv)setNick(nv);else{save.nickAsked=true;persist();}el.classList.add('out');setTimeout(()=>el.remove(),900);then();};
   $('onbGo').onclick=()=>leave(()=>setTimeout(onbGreet,1200));$('onbLook').onclick=()=>leave(()=>{openPanel(true);ONB.greetAfterPanel=true;});}
@@ -6871,9 +6871,9 @@ $('pop').addEventListener('pointerdown',e=>{e.stopPropagation();idle=0;});
 const panel=$('panel');let tab='me',selRes=null;
 const kindChips=(cur,attr)=>Object.entries(KINDS).map(([k,n])=>`<button type="button" class="chip${cur===k?' sel':''}" data-${attr}k="${k}">${n}</button>`).join('');
 const colorSw=(cur,attr)=>Object.entries(COLORS).map(([c,n])=>`<button type="button" class="sw${cur===c?' sel':''}" data-${attr}c="${c}" aria-label="${n}" style="background:${c}"></button>`).join('');
-function setNick(v){const n=String(v||'').replace(/[<>&"']/g,'').trim().slice(0,10);if(n===save.nick)return;save.nick=n;save.nickAsked=true;persist();try{net.lastSent='';}catch(e){}if(n){hero.say(`나는 ${n}!`,2);toast(`이제 ${n}${josa(n,'이','')}라고 불러요`,2);}}
+function setNick(v){const n=String(v||'').replace(/[<>&"']/g,'').trim().slice(0,10);if(n===save.nick)return;save.nick=n;save.nickAsked=true;persist();try{net.lastSent='';}catch(e){}if(n){hero.say(`나는 ${n}!`,2);toast(`닉네임을 ${n}${josa(n,'으로','로')} 정했어요`,2);}}
 setTimeout(()=>{try{if(save.nick||save.nickAsked||!ONB||!ONB.done||talking||indoor||play&&play.on)return;const c=residents.filter(r=>r.area===hero.area&&!r.inHouse&&!r.inBed)[0];if(!c)return;save.nickAsked=true;persist();
-  talkUI(c.name,'참, 너 뭐라고 부르면 돼? 이름 알려 주면 다른 친구들한테도 그렇게 보여.',[{t:'알려 줄게',f:()=>{closeTalk();openPanel(true);try{showTab('me');}catch(e){}setTimeout(()=>{const i=$('meName');i&&i.focus();},350);}},{t:'나중에',f:()=>talkEnd(c,'응! 언제든 메뉴에서 정하면 돼')}]);}catch(e){}},9000);
+  talkUI(c.name,'참, 너 닉네임 아직 안 정했지? 정해 두면 다른 이웃들한테도 그렇게 보여.',[{t:'지금 정할게',f:()=>{closeTalk();openPanel(true);try{showTab('me');}catch(e){}setTimeout(()=>{const i=$('meName');i&&i.focus();},350);}},{t:'나중에',f:()=>talkEnd(c,'응! 언제든 메뉴에서 정하면 돼')}]);}catch(e){}},9000);
 function drawMe(){{const i=$('meName');if(i&&document.activeElement!==i)i.value=save.nick||'';if(i&&!i._b){i._b=1;i.addEventListener('change',()=>setNick(i.value));i.addEventListener('keydown',e=>{if(e.key==='Enter')i.blur();});}}$('meKinds').innerHTML=kindChips(hero.look.kind,'m');$('meColors').innerHTML=colorSw(hero.look.color,'m');}
 function drawResList(){
   $('resList').innerHTML=residents.length?residents.map(c=>`<button type="button" class="res${c===selRes?' sel':''}" data-id="${esc(c.id)}"><i style="background:${c.look.color}"></i>${esc(c.name)}<small>${KINDS[c.look.kind]}</small></button>`).join('')
