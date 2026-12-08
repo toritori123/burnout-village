@@ -1736,15 +1736,13 @@ function refreshCottages(){for(const c of residents)if(c.inHouse){c.inHouse=fals
 refreshCottages();
 function updateCottages(dt,t){for(const k of COTS){const inside=k.c.inHouse,late=typeof LATE!=='undefined'&&LATE&&LATE.c===k.c&&!LATE.said;k.glass.emissiveIntensity+=((late?1.1:inside?(save.night?0.9:0.45):0)-k.glass.emissiveIntensity)*Math.min(1,dt*2);
   k.smoke.forEach(sp=>{const q=(t*0.18+sp.userData.ph)%1;sp.position.set(k.chimney.x+Math.sin(t*0.5+sp.userData.ph*6)*0.15+q*0.3,k.chimney.y+q*1.6,k.chimney.z);sp.scale.setScalar(0.35+q*0.9);sp.material.opacity=(inside&&!save.night?0.5:inside?0.25:0)*Math.sin(q*Math.PI);});}}
-function knockCottage(k){const c=k.c;doAt(hero,k.door.x+0.6*Math.sign(Math.random()-0.5),k.door.z,'stand',2.5,{face:k.center.clone(),start:()=>{
+function knockCottage(k){const c=k.c;if(visit.on||indoor)return;const st=k.door.clone().lerp(k.center,-0.45);pushOut(st,0.4,hero.area);
+  doAt(hero,st.x,st.z,'stand',2.2,{face:k.door.clone(),start:()=>{
   sfx((ac,t)=>{for(const d of[0,0.22])nz(t+d,0.025,2400,1.6,0.012);});hero.say('똑똑~',1.2);
-  const greet=()=>{c._atDoor=performance.now();c.faceAt=hero.g.position.clone();hero.faceAt=c.g.position.clone();c.smileT=1.8;c.say(pick(['어? 놀러 왔구나!','앗 너구나! 반가워','기다리고 있었어~']),2.4);setTimeout(()=>{if(hero.area===c.area&&!craft.on)openTalk(c);},1300);};
-  if(c.inHouse){setTimeout(()=>{// 문 열고 나와서 맞아 줌
-      c.task={phase:'do',t:10,age:0};c.dest=null;c.path=null;c.inHouse=false;c._outAt=performance.now();c.g.visible=true;const out=k.door.clone().lerp(k.center,-0.25);pushOut(out,0.5,c.area);c.g.position.copy(out);c.pose='stand';c.hop=null;
-      c.say('누구세요~',1);setTimeout(greet,700);},900);}
-  else if(c.area===hero.area&&!c.inBed&&!c.inSpring&&!c.onPier&&!c.seat){setTimeout(()=>{c.say('앗 나 불렀어? 갈게~',2);c.task=null;
-      const p=k.door.clone().lerp(k.center,-0.3);pushOut(p,0.5,c.area);doAt(c,p.x,p.z,'stand',4,{face:hero.g.position.clone(),start:greet});},800);}
-  else hero.say(c.area==='town'?`${c.name}는 모두의 마을에 놀러 갔나 봐`:`${c.name}는 지금 바쁜가 봐`,2.4);}});}
+  if(c.inHouse&&!c.inBed){setTimeout(()=>{if(visit.on||indoor||hero.area!=='out')return;// 집에 있으면 문 열고 들여보내 줘요
+      c.smileT=2;talking=c;talkUI(c.name,pick(['누구세요? 어, 너구나! 들어와','왔구나! 들어와 들어와','오, 반가워! 어서 들어와']),[]);
+      setTimeout(()=>{if(talking===c)closeTalk(true);talking=null;visitHouse(c);},1400);},900);}
+  else setTimeout(()=>{toast(c.inBed?`${c.name}${josa(c.name,'이','')} 자고 있나 봐요. 조용히 다음에 와요`:`${c.name}${josa(c.name,'은','는')} 지금 집에 없나 봐요`,2.6);},900);}});}
 // 모두의 마을 안내 주민 (마을에만 살아요)
 // ── 마을을 한 번 더 넓게(다른 사람들과 같이 놀아도 답답하지 않게): 광장 바깥의 모든 것을 1.3배 바깥으로 ──
 {const K=1.3,inZ=(x,z)=>{const r=Math.hypot(x-TX,z-TZ);return r>4.6&&r<32;},mv=v=>{if(v&&inZ(v.x,v.z)){v.x=TX+(v.x-TX)*K;v.z=TZ+(v.z-TZ)*K;}};
@@ -3656,7 +3654,7 @@ function frMenu(c){const r=frGet(c),T=frTaste(c),today=frDay(),opts=[];
   if(r.snack!==today)opts.push({t:'🍪 간식 나눠 주기',f:()=>{const fav=Math.random()<0.5;const s=fav?T.snack:pick(SNACKS.filter(x=>x!==T.snack));const F=frLoad(),k=frKey(c);F[k]=Object.assign(frGet(c),{snack:today});frSave(F);
     c.pose='eat';c.eatKind='eat';setTimeout(()=>{if(c.pose==='eat')c.pose='stand';},2000);
     if(s===T.snack){frAdd(c,6);talkUI(c.name,`${s}! 내가 제일 좋아하는 거야! 어떻게 알았어? 🥹`,[{t:'헤헤',f:closeTalk}]);}else{frAdd(c,3);talkUI(c.name,`${s} 고마워! 맛있다~${Math.random()<0.5?` 아, 나 ${T.snack}도 엄청 좋아해!`:''}`,[{t:'기억할게',f:closeTalk}]);}}});
-  if(c.cot&&!visit.on)opts.push({t:'🏡 놀러 가도 돼?',f:()=>{talkUI(c.name,'응! 우리 집으로 가자~',[]);setTimeout(()=>{closeTalk();visitHouse(c);},900);}});
+  
   return opts;}
 // 매일 첫 대화 + 대화할 때마다 조금씩
 function frTalked(c){const F=frLoad(),k=frKey(c),r=F[k]||{p:0,day:'',talks:0,snack:'',told:0,last:0};const today=frDay();if(r.day!==today){r.day=today;r.talks=0;}r.talks++;F[k]=r;frSave(F);frAdd(c,r.talks===1?3:r.talks<=4?1:0);}
@@ -3763,7 +3761,7 @@ function vdDo(r){const c=visit.c,o=r.o;if(!visit.on)return;const say=(s,d=2.2)=>
    case 'fruit':{sfx((ac,t)=>{nz(t,0.08,1800,1,0.02);nz(t+0.09,0.07,1500,1,0.015);});me(pick(['아삭!','달다~','새콤해!']),1.6);break;}
    case 'hammock':{// 해먹에 폴짝 올라가 누워서 흔들흔들 (해먹을 다시 누르거나 바닥을 누르면 내려와요)
      const W=o.localToWorld(V(0,0.86,0)),ry=room.rotation.y+o.rotation.y;hero.task={phase:'do',t:99999,age:0};
-     hero.hop={a:hero.g.position.clone(),b:V(W.x,W.y,W.z),t:0,dur:0.8,h:0.35,face:ry,cb:()=>{const sc=hero.g.scale.y,head=V(1,0,0).applyQuaternion(o.getWorldQuaternion(new T.Quaternion())).setY(0).normalize(),up=V(0,1,0),x=V().crossVectors(head,up);
+     hero.hop={a:hero.g.position.clone(),b:V(W.x,W.y,W.z),t:0,dur:0.8,h:0.35,face:ry,cb:()=>{const sc=hero.g.scale.y,head=V(-1,0,0).applyQuaternion(o.getWorldQuaternion(new T.Quaternion())).setY(0).normalize(),up=V(0,1,0),x=V().crossVectors(head,up);
        VD.hamQ=new T.Quaternion().setFromRotationMatrix(new T.Matrix4().makeBasis(x,head,up));VD.hamP=V(W.x,W.y+0.3*sc,W.z).addScaledVector(head,-0.95*sc);
        hero.seat={b:{x:W.x,z:W.z,ry},y:VD.hamP.y};hero.pose='bed';VD.ham=true;VD.hamO=o;
        me(pick(['흔들흔들~ 잠 온다','하아… 너무 편하다']),2.4);setTimeout(()=>{if(VD.ham)say(pick(['거기 누우면 5분 만에 잠들어','푹 쉬다 가~']),2.4);},2200);}};break;}
@@ -3782,8 +3780,9 @@ function vdDo(r){const c=visit.c,o=r.o;if(!visit.on)return;const say=(s,d=2.2)=>
    case 'photo':{closeTalk&&closeTalk(true);talkUI(c.name,r.line,[{t:'응 그때 좋았다',f:()=>{closeTalk(true);c.smileT=2.4;hero.smileT=2;}}]);break;}
    default:{say('편하게 구경해~',1.8);}}}
 function vdUseTick(dt,t){if(VD.ham){if(!hero.seat||!visit.on){hamOff();}
-    else{VD.wob=VD.hamO;VD.wobT=1;// 해먹에 누운 자세: 몸을 눕혀 해먹 길이 방향으로, 해먹과 같이 살랑살랑
-      if(VD.hamQ){hero.g.quaternion.copy(VD.hamQ).multiply(new T.Quaternion().setFromAxisAngle(V(0,1,0),Math.sin(t*1.6)*0.08));hero.g.position.copy(VD.hamP);hero.pose='bed';}}}
+    else{// 해먹에 누운 자세: 베개 쪽에 머리, 아주 천천히 살랑살랑
+      const sw=Math.sin(t*0.9)*0.03;if(VD.hamO)VD.hamO.rotation.z=sw;
+      if(VD.hamQ){hero.g.quaternion.copy(VD.hamQ).multiply(new T.Quaternion().setFromAxisAngle(V(0,1,0),sw*0.6));hero.g.position.copy(VD.hamP);hero.pose='bed';}}}
   if(VD.wob&&VD.wobT>0){VD.wobT-=dt;VD.wob.rotation.z=Math.sin(t*9)*0.06*Math.min(1,VD.wobT);if(VD.wobT<=0)VD.wob.rotation.z=0;}
   if(VD.roll&&VD.rollT>0){VD.rollT-=dt;VD.roll.position.x+=dt*0.4;VD.roll.rotation.z-=dt*4;}
   if(VD.spin&&VD.spin.geometry&&LP.on)VD.spin.rotation.y+=dt*3;if(VD.spinBoost>0){VD.spinBoost-=dt;if(VD.spin)VD.spin.rotation.y+=dt*2;}
@@ -5429,6 +5428,9 @@ setTimeout(()=>{try{const last=+localStorage.getItem('bv-resletter')||0;if(Date.
 function openTalk(c){
   talking=c;idle=0;if(auto)setAuto(false);if(evCtx(c))evSave(c);c.dest=null;c.task={phase:'do',t:999,age:0};c.pose='stand';c.faceAt=hero.g.position.clone();c.smileT=1.6;
   hero.faceAt=c.g.position.clone();
+  {let told=false;try{told=localStorage.getItem('bv-knock')==='1';}catch(e){}
+   if(!told&&c.cot&&!visit.on&&residents.includes(c)){try{localStorage.setItem('bv-knock','1');}catch(e){}const RN=['분홍','하늘색','민트색','보라색','노란','살구색'],ri=COTS.indexOf(c.cot);
+     frTalked(c);talkUI(c.name,`참, 우리 집 놀러 오고 싶으면 집 문을 톡 눌러서 똑똑 두드려 줘. 내가 집에 있으면 열어 줄게. 우리 집은 ${ri>=0?RN[ri%6]+' 지붕 집':'저기 있는 집'}이야.`,[{t:'알겠어!',f:()=>talkEnd(c,'헤헤 기다릴게')}]);return;}}
   if(heartTalk(c)){frTalked(c);return;}
   const pend=QS.filter(q=>!save.prefs[q.k]);
   if(pend.length&&Date.now()-save.lastQ>45000){const q=pick(pend);
