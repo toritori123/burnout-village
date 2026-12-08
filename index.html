@@ -2351,7 +2351,8 @@ const net={room:null,user:null,ghosts:new Map(),say:'',sayT:0,lastSent:'',sendT:
 const NET_CAP=25;
 try{const c=+localStorage.getItem('bv-ch');if(c>0&&c<1000)net.ch=c;}catch(e){}
 net.picked=(()=>{try{return localStorage.getItem('bv-ch-pick')===dKey();}catch(e){return false;}})();
-{const _say=hero.say.bind(hero);hero.say=(t,d,q)=>{_say(t,d,q);if(!q){net.say=String(t).slice(0,40);net.sayT=Date.now();}};}
+// 내 혼잣말(킁킁, 도착! 같은 것)은 나만 보고, 다른 사람을 눌러 '말 걸기'로 건넨 말만 상대 화면에 떠요
+function heroShout(t){hero.say(t,2.8);net.say=String(t).slice(0,40);net.sayT=Date.now();}
 const okKind=k=>Object.prototype.hasOwnProperty.call(KINDS,k)?k:'dog',okCol=c=>typeof c==='string'&&/^#[0-9a-fA-F]{6}$/.test(c)?c:'#fff6e8',okArea=a=>Object.prototype.hasOwnProperty.call(AREAS,a)?a:'out';
 const okPose=p=>['stand','sit','lean','watch','sniff','soak','sleep','nap','tea','eat'].includes(p)?p:'stand';
 function ghostName(g){return net.names.get(g.by)||g.nick||'이웃';}
@@ -2450,7 +2451,7 @@ function sitBeside(c){const cp=c.g.position.clone();
   hero.say('친구가 앉아 있을 때 옆에 앉을 수 있어요',2.4);}
 function peerMenu(c){const g=peerOf(c);if(!g)return;idle=0;const nm=ghostName(g);c.smileT=1.4;hero.faceAt=c.g.position.clone();
   const sitting=['sit','soak'].includes(c.pose)||c._benchSlot||c._pierSlot!=null||c._bowlSlot!=null||c.inSpring;
-  const O=[{t:'💬 말 걸기',f:()=>talkUI(`${nm}님에게`,'한마디 건네 봐요.',PEER_SAY.map(t=>({t,f:()=>{closeTalk();hero.faceAt=c.g.position.clone();hero.say(t,2.8);hero.smileT=1.4;}})).concat([{t:'닫기',f:closeTalk}]))},{t:'👋 손 흔들기',f:()=>{closeTalk();sendEmote(c,'wave');}},{t:'✋ 하이파이브',f:()=>{closeTalk();sendEmote(c,'hi5');}},{t:'🤗 꼭 안아주기',f:()=>{closeTalk();sendEmote(c,'hug');}},{t:'📣 응원하기',f:()=>{closeTalk();sendEmote(c,'cheer');}}];
+  const O=[{t:'💬 말 걸기',f:()=>talkUI(`${nm}님에게`,'한마디 건네 봐요.',PEER_SAY.map(t=>({t,f:()=>{closeTalk();hero.faceAt=c.g.position.clone();heroShout(t);hero.smileT=1.4;}})).concat([{t:'닫기',f:closeTalk}]))},{t:'👋 손 흔들기',f:()=>{closeTalk();sendEmote(c,'wave');}},{t:'✋ 하이파이브',f:()=>{closeTalk();sendEmote(c,'hi5');}},{t:'🤗 꼭 안아주기',f:()=>{closeTalk();sendEmote(c,'hug');}},{t:'📣 응원하기',f:()=>{closeTalk();sendEmote(c,'cheer');}}];
   if(hero.holdMats.length)O.unshift({t:'🌷 꽃 선물하기',f:()=>{closeTalk();givePeer(c);}});
   if(sitting)O.push({t:'🪑 옆에 앉기',f:()=>{closeTalk();sitBeside(c);}});
   else O.push(follow.c===c?{t:'🛑 같이 걷기 멈추기',f:()=>{closeTalk();stopFollow('같이 걷기를 멈췄어요');}}:{t:'🚶 같이 걷기',f:()=>{closeTalk();startFollow(c);}});
@@ -5376,7 +5377,7 @@ const GC_CODE='burnoutvillage';
 function gcEvent(name){try{if(window.goatcounter&&window.goatcounter.count)window.goatcounter.count({path:'놀이/'+name,title:name,event:true});}catch(e){}}
 const gcOnce=new Set();function gcDay(name){const k=name+dKey();if(gcOnce.has(k))return;gcOnce.add(k);gcEvent(name);}
 if(/github\.io$/.test(location.hostname)){const sc=document.createElement('script');sc.async=true;sc.src='https://gc.zgo.at/count.js';sc.dataset.goatcounter=`https://${GC_CODE}.goatcounter.com/count`;document.head.appendChild(sc);}
-const BUILD='20261209020041';
+const BUILD='20261209020236';
 // 새 버전이 올라오면 알려 주기 (홈 화면 앱이 예전 화면을 붙잡고 있을 때를 위해)
 (function(){if(location.hostname.indexOf('github.io')<0)return;let shown=false;const chk=()=>{if(shown||document.hidden)return;fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{const m=t.match(/const BUILD='([^']+)'/);if(m&&m[1]!==BUILD&&!shown){shown=true;const b=document.createElement('button');b.type='button';b.textContent='마을이 새로워졌어요 · 눌러서 새로고침';b.style.cssText='position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom,0px) + 18px);z-index:90;border:0;border-radius:22px;padding:12px 20px;background:#fffaf2;color:#6a5a4a;box-shadow:0 6px 18px rgba(60,50,80,.22);font:16px Gowun Dodum,Noto Sans KR,Apple SD Gothic Neo,system-ui,sans-serif';b.onclick=()=>{try{persist();}catch(e){}location.reload();};b.addEventListener('pointerdown',e=>e.stopPropagation());document.body.appendChild(b);}}).catch(()=>{});};
   setTimeout(chk,20000);setInterval(chk,5*60000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)setTimeout(chk,1500);});})();
