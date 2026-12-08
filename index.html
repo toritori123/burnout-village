@@ -4498,20 +4498,21 @@ function xwHang(t,col,moved){const p0=xmas.g.position,f0=V(Math.sin(yaw),0,Math.
   net.lastSent='';xwBuild();
   {const p=xmas.g.position,rt=V(Math.cos(yaw),0,-Math.sin(yaw));hero.task=null;hero.dest=null;hero.g.position.copy(V(p.x,0,p.z).add(rt.multiplyScalar(1.7)).add(f0.clone().multiplyScalar(0.7)));hero.faceAt=V(p.x,0,p.z);pitch=0.32;dist=8.5;xwCam.p=V(p.x,1.3,p.z).add(rt.clone().multiplyScalar(0.3));xwCam.t=performance.now()+6000;}
   softChime&&softChime();hero.smileT=2.4;hero.say(moved?'여기로 옮겨 걸었다':pick(['걸었다','이루어지면 좋겠다','반짝반짝']),2.4);gcDay('소원 카드');}
+function xwPaper(col){const p=$('letPaper');if(!p)return;if(col==null){p.style.background='';p.style.transition='';return;}const c=new T.Color(col).lerp(new T.Color(0xffffff),0.62);p.style.transition='background .25s';p.style.background='#'+c.getHexString();}
 function xwWrite(){let col=XW_COL[0][1];
   $('letPaper').innerHTML=`<h3>🎄 소원 카드</h3><p style="margin:0 0 8px;color:#8a7a66;font-size:15px">한 사람당 한 장이에요. 이 마을 트리에 이름 없이 '- 이웃 -'으로 걸려서 다른 이웃들도 볼 수 있어요. 개인적인 이야기는 빼 주세요.</p><textarea id="xwTx" maxlength="40" placeholder="예) 내년엔 조금 더 푹 자기" style="min-height:70px"></textarea>
    <div id="xwCol" style="display:flex;gap:10px;margin:10px 0">${XW_COL.map(([n,c],i)=>`<button type="button" data-c="${c}" aria-label="${n}" style="width:38px;height:38px;border-radius:50%;border:3px solid ${i?'transparent':'#8a7a66'};background:#${c.toString(16).padStart(6,'0')}"></button>`).join('')}</div>
    <div class="row"><button type="button" id="letNo">그만둘래</button><button type="button" class="go" id="xwGo">트리에 걸기</button></div>`;
-  letEl.style.display='flex';const tx=$('xwTx');setTimeout(()=>tx.focus(),60);
-  $('xwCol').querySelectorAll('button').forEach(b=>b.onclick=()=>{col=+b.dataset.c;$('xwCol').querySelectorAll('button').forEach(q=>q.style.borderColor='transparent');b.style.borderColor='#8a7a66';});
-  $('letNo').onclick=()=>{letEl.style.display='none';};
-  $('xwGo').onclick=()=>{const t=tx.value.trim().slice(0,40);if(!t){tx.focus();return;}if(XW_BAD.test(t)){toast('그 말은 카드에 쓸 수 없어요',2.4);return;}letEl.style.display='none';xwHang(t,col,false);};}
+  letEl.style.display='flex';xwPaper(col);const tx=$('xwTx');tx.style.background='rgba(255,255,255,.55)';setTimeout(()=>tx.focus(),60);
+  $('xwCol').querySelectorAll('button').forEach(b=>b.onclick=()=>{col=+b.dataset.c;$('xwCol').querySelectorAll('button').forEach(q=>q.style.borderColor='transparent');b.style.borderColor='#8a7a66';xwPaper(col);});
+  $('letNo').onclick=()=>{letEl.style.display='none';xwPaper(null);};
+  $('xwGo').onclick=()=>{const t=tx.value.trim().slice(0,40);if(!t){tx.focus();return;}if(XW_BAD.test(t)){toast('그 말은 카드에 쓸 수 없어요',2.4);return;}letEl.style.display='none';xwPaper(null);xwHang(t,col,false);};}
 function xwRead(n){const all=xwAll();if(!all.length)return;{const p=xmas.g.position;xwCam.p=V(p.x,1.3,p.z);xwCam.t=performance.now()+4000;}n=(n+all.length)%all.length;const w=all[n],ex=v=>String(v).replace(/[&<>"']/g,q=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[q]));
   $('letPaper').innerHTML=`<h3>🎄 소원 카드</h3><div class="read" style="min-height:70px">${ex(w.t)}</div><p class="from">- ${w.me?'나':w.other?'이웃':ex(w.from)} -</p>
    <div class="row">${all.length>1?'<button type="button" id="xwNext">다음 카드</button>':''}${w.me?'<button type="button" id="xwDel">떼기</button>':''}${w.other?'<button type="button" id="xwHide">안 보기</button>':''}<button type="button" class="go" id="letOk">닫기</button></div>`;
-  letEl.style.display='flex';$('letOk').onclick=()=>{letEl.style.display='none';};if($('xwNext'))$('xwNext').onclick=()=>xwRead(n+1);
-  if($('xwHide'))$('xwHide').onclick=()=>{const o=xwoLoad();o.hide.push('|'+w.t);xwoSave(o);letEl.style.display='none';xwBuild();toast('이 카드는 이제 안 보여요',2);};
-  if($('xwDel'))$('xwDel').onclick=()=>{xwSetMine(null);if(SUPA.url)xwApi('/rest/v1/rpc/remove_card',{p_device:xwDev()}).then(()=>xwFetch(true)).catch(()=>{});net.lastSent='';letEl.style.display='none';xwBuild();toast('카드를 뗐어요. 새로 걸 수 있어요',2.2);};}
+  letEl.style.display='flex';xwPaper(w.col);$('letOk').onclick=()=>{letEl.style.display='none';xwPaper(null);};if($('xwNext'))$('xwNext').onclick=()=>xwRead(n+1);
+  if($('xwHide'))$('xwHide').onclick=()=>{const o=xwoLoad();o.hide.push('|'+w.t);xwoSave(o);letEl.style.display='none';xwPaper(null);xwBuild();toast('이 카드는 이제 안 보여요',2);};
+  if($('xwDel'))$('xwDel').onclick=()=>{xwSetMine(null);if(SUPA.url)xwApi('/rest/v1/rpc/remove_card',{p_device:xwDev()}).then(()=>xwFetch(true)).catch(()=>{});net.lastSent='';letEl.style.display='none';xwPaper(null);xwBuild();toast('카드를 뗐어요. 새로 걸 수 있어요',2.2);};}
 function xwTap(w){const all=xwAll();const n=all.findIndex(q=>q.t===w.t&&!!q.me===!!w.me&&(q.from||'')===(w.from||''));xwRead(n<0?0:n);}
 setTimeout(()=>{try{xwBuild();xwFetch(true);}catch(e){console.warn(e);}},1500);
 setInterval(()=>{try{if(SUPA.url&&hero.area==='town'&&xmas.g.visible&&!document.hidden)xwFetch();if(xwR.ch!==null&&xwR.ch!==(net.ch||1))xwFetch(true);}catch(e){}},15000);
