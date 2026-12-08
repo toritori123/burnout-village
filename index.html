@@ -3626,7 +3626,7 @@ function frHash(n){let h=0;for(const ch of n)h=(h*31+ch.charCodeAt(0))>>>0;retur
 function polOf(c){try{const P=personaOf(c);return !!(P&&P.polite);}catch(e){return false;}}
 const POL_W={'가자':'가요','하자':'해요','보자':'봐요','있자':'있어요','놀자':'놀아요','먹자':'먹어요','걷자':'걸어요','앉자':'앉아요','자자':'자요','듣자':'들어요','쉬자':'쉬어요','타자':'타요','세자':'세요','피우자':'피워요','안녕':'안녕하세요','응':'네','그래':'그래요','좋다':'좋아요','맞아':'맞아요','몰라':'몰라요','고마워':'고마워요','미안':'미안해요','뭐야':'뭐예요','어때':'어때요','있지':'있죠','그치':'그쵸','봐':'봐요','와':'와요','가':'가요','줘':'주세요','줄게':'드릴게요','올래':'올래요','할래':'할래요'};
 function nickify(s){const nk=(typeof save!=='undefined'&&save.nick)?save.nick:'';if(!nk||typeof s!=='string')return s;
-  return s.replace(/(^|[\s(\["'])너(도|랑|한테만|한테|는|를|의)?(?=[\s.,!?~)]|$)/g,(m,a,p)=>a+nk+(p==='랑'?josa(nk,'이랑','랑'):p==='는'?josa(nk,'은','는'):p==='를'?josa(nk,'을','를'):(p||''))).replace(/(^|\s)네가(?=[\s.,!?~]|$)/g,(m,a)=>a+nk+josa(nk,'이','가'));}
+  return s.replace(/(^|[\s(\["'])너(도|랑|한테도|한테만|한테|는|를|의|하고)?(?=[\s.,!?~)]|$)/g,(m,a,p)=>a+nk+(p==='랑'?josa(nk,'이랑','랑'):p==='는'?josa(nk,'은','는'):p==='를'?josa(nk,'을','를'):(p||''))).replace(/(^|\s)네가(?=[\s.,!?~]|$)/g,(m,a)=>a+nk+josa(nk,'이','가'));}
 function pol(s){if(typeof s!=='string'||!s)return s;const nk=(typeof save!=='undefined'&&save.nick)?save.nick+'님':'';
   let t=s.replace(/내가/g,'제가').replace(/나는/g,'저는').replace(/나도/g,'저도').replace(/나한테/g,'저한테').replace(/나랑/g,'저랑').replace(/(^|\s)나 /g,'$1저 ').replace(/(^|\s)내 /g,'$1제 ').replace(/우리 집/g,'저희 집');
   if(nk)t=t.replace(/(^|\s)너 /g,'$1'+nk+' ').replace(/너도/g,nk+'도').replace(/너랑/g,nk+'이랑').replace(/너한테/g,nk+'한테').replace(/네가/g,nk+'이').replace(/너는/g,nk+'은');
@@ -4024,13 +4024,43 @@ function picCake(seed,word){const cv=document.createElement('canvas');cv.width=4
   g.fillStyle=top;g.beginPath();g.ellipse(240,170,130,26,0,0,7);g.fill();for(let i=0;i<12;i++){g.fillStyle='#ffffff';g.beginPath();g.arc(118+i*22,176,9,0,7);g.fill();}
   g.fillStyle='#d9667a';g.font='bold 24px Gowun Dodum,Noto Sans KR,sans-serif';g.textAlign='center';g.fillText(word,240,176);for(let i=0;i<5;i++){g.fillStyle='#ff6b6b';g.beginPath();g.arc(150+i*45,150,7,0,7);g.fill();}
   return picFinish(cv);}
+
+function photoBack(kind){const cv=document.createElement('canvas');cv.width=512;cv.height=384;const g=cv.getContext('2d');const R=(()=>{let s=frHash(kind)||5;return()=>{s=(s*16807)%2147483647;return(s-1)/2147483646;};})();
+  const grad=(a,b)=>{const q=g.createLinearGradient(0,0,0,384);q.addColorStop(0,a);q.addColorStop(1,b);g.fillStyle=q;g.fillRect(0,0,512,384);};
+  if(kind==='fest'||kind==='camp'){grad(kind==='fest'?'#2b2f5e':'#3a2f5a','#6a5a8a');for(let i=0;i<60;i++){g.fillStyle='rgba(255,250,220,'+(0.4+R()*0.6)+')';g.beginPath();g.arc(R()*512,R()*240,0.8+R()*1.6,0,7);g.fill();}
+    if(kind==='fest'){for(let k=0;k<3;k++){const x=90+k*170+R()*40,y=70+R()*60,col=['#ff9ab5','#ffd36e','#9ad0ff'][k];g.strokeStyle=col;g.lineWidth=3;for(let i=0;i<14;i++){const a=i/14*6.28;g.beginPath();g.moveTo(x+Math.cos(a)*8,y+Math.sin(a)*8);g.lineTo(x+Math.cos(a)*40,y+Math.sin(a)*40);g.stroke();}}
+      g.strokeStyle='#5a4a3a';g.lineWidth=2;g.beginPath();g.moveTo(0,190);g.quadraticCurveTo(256,240,512,190);g.stroke();for(let i=0;i<16;i++){const x=i*34+10,y=190+Math.sin(i/15*Math.PI)*36;g.fillStyle=['#ffd36e','#ff9ab5','#9ad0ff'][i%3];g.beginPath();g.arc(x,y,5,0,7);g.fill();}}
+    else{const fg=g.createRadialGradient(256,330,10,256,330,220);fg.addColorStop(0,'rgba(255,170,90,.75)');fg.addColorStop(1,'rgba(255,170,90,0)');g.fillStyle=fg;g.fillRect(0,0,512,384);g.fillStyle='#c98a5a';g.beginPath();g.moveTo(360,260);g.lineTo(430,150);g.lineTo(500,260);g.closePath();g.fill();
+      for(let i=0;i<5;i++){g.fillStyle='#2f3a2f';g.beginPath();g.moveTo(i*110-10,260);g.lineTo(i*110+30,120+R()*40);g.lineTo(i*110+70,260);g.fill();}}}
+  else{grad(kind==='spring'?'#cfe8f6':'#bfe0ff','#fff4e6');for(let i=0;i<5;i++){g.fillStyle='rgba(255,255,255,.85)';const x=R()*512,y=30+R()*90;for(const [dx,dy,r] of[[0,0,22],[20,6,16],[-20,6,16]]){g.beginPath();g.arc(x+dx,y+dy,r,0,7);g.fill();}}
+    if(kind==='spring'){g.fillStyle='#8fc9e8';g.fillRect(0,230,512,154);for(let i=0;i<14;i++){g.fillStyle='#b8b0a8';g.beginPath();g.ellipse(i*40+10,232,26,14,0,0,7);g.fill();}for(let i=0;i<6;i++){g.fillStyle='rgba(255,255,255,.55)';g.beginPath();g.ellipse(60+i*80,200-R()*30,30,16,0,0,7);g.fill();}}
+    else if(kind==='fish'){g.fillStyle='#9fd0ea';g.fillRect(0,210,512,174);g.fillStyle='#b88a5c';for(let i=0;i<8;i++)g.fillRect(150+i*26,250,22,140);}
+    else{g.fillStyle='#a6d89a';g.beginPath();g.ellipse(120,270,260,90,0,0,7);g.fill();g.fillStyle='#b8e2a8';g.beginPath();g.ellipse(400,280,260,90,0,0,7);g.fill();
+      for(let i=0;i<4;i++){const x=40+i*130,y=190;g.fillStyle=['#fbe3d6','#e3ecff','#fff2cc','#e9f6e4'][i];g.fillRect(x,y,60,44);g.fillStyle=['#f5a7b8','#9fcbea','#f7c98b','#a9d9b4'][i];g.beginPath();g.moveTo(x-6,y);g.lineTo(x+30,y-28);g.lineTo(x+66,y);g.fill();}}}
+  const t=new T.CanvasTexture(cv);return t;}
+function photoURL(kind,chars,opt){opt=opt||{};const key=kind+JSON.stringify(opt)+'|'+chars.map(c=>(c.id||c.name)+(c.look?c.look.kind+c.look.color:'')).join(',');if(PHOTO_CACHE[key])return PHOTO_CACHE[key];
+  try{if(!PORT.r){PORT.r=new T.WebGLRenderer({antialias:true,alpha:true,preserveDrawingBuffer:true});PORT.r.setPixelRatio(1);PORT.r.outputEncoding=renderer.outputEncoding;PORT.r.toneMapping=renderer.toneMapping;PORT.r.toneMappingExposure=renderer.toneMappingExposure;
+      PORT.sc=new T.Scene();PORT.sc.add(new T.HemisphereLight(0xfff6ea,0xc9b8a6,0.72));const d=new T.DirectionalLight(0xfff4e6,0.5);d.position.set(1.4,2.2,3);PORT.sc.add(d);PORT.cam=new T.PerspectiveCamera(26,1,0.1,50);}
+    PORT.r.setSize(512,384);const night=kind==='fest'||kind==='camp';const extra=new T.Group();PORT.sc.add(extra);
+    const bg=new T.Mesh(new T.PlaneGeometry(16,12),new T.MeshBasicMaterial({map:photoBack(kind)}));bg.position.set(0,2.2,-4);extra.add(bg);
+    const gr=new T.Mesh(new T.PlaneGeometry(20,10),new T.MeshStandardMaterial({color:kind==='spring'?0xd9d3cc:kind==='fish'?0xc89a6c:night?0x5a4a6a:0xb8e2a8,roughness:1}));gr.rotation.x=-Math.PI/2;gr.position.set(0,0,-0.5);extra.add(gr);
+    if(night){const l=new T.PointLight(kind==='camp'?0xffb070:0xffe0f0,0.3,12);l.position.set(0,2,3);extra.add(l);}
+    const n=chars.length,gap=opt.close?1.05:1.35;chars.forEach((c,i)=>{const ud=[];c.g.traverse(o=>{ud.push([o,o.userData]);o.userData={};});let g;try{g=c.g.clone(true);}finally{ud.forEach(([o,u])=>o.userData=u);}
+      g.position.set((i-(n-1)/2)*gap,0,(i%2)*0.25);g.rotation.set(0,(i-(n-1)/2)*-0.12,0);g.quaternion.setFromEuler(g.rotation);g.scale.setScalar(1);g.traverse(o=>{if(o.isSprite||o.userData&&o.userData.noPort)o.visible=false;});extra.add(g);});
+    if(kind==='fest'){const st=new T.Mesh(new T.BoxGeometry(6,0.4,2.4),new T.MeshStandardMaterial({color:0x8a5a6a,roughness:0.8}));st.position.set(0,0.2,0.2);extra.add(st);extra.children.forEach(o=>{if(o.isGroup)o.position.y+=0.4;});}
+    const w=Math.max(opt.close?2.7:3.2,n*gap+(opt.close?0.6:kind==='fest'?2.4:0.8));PORT.cam.aspect=512/384;PORT.cam.fov=30;PORT.cam.updateProjectionMatrix();const dz=(w/2)/Math.tan(15*Math.PI/180)/(512/384)+0.5;PORT.cam.position.set(opt.close?0.3:0,opt.close?1.8:kind==='fest'?1.9:1.35,dz);PORT.cam.lookAt(0,opt.close?1.3:kind==='fest'?1.45:0.95,0);if(opt.tilt)PORT.cam.rotateZ(opt.tilt);
+    extra.updateMatrixWorld(true);PORT.r.render(PORT.sc,PORT.cam);const url=PORT.r.domElement.toDataURL('image/jpeg',0.9);
+    PORT.sc.remove(extra);extra.traverse(o=>{if(o.geometry&&(o===bg||o===gr))o.geometry.dispose();if(o.material&&o.material.map&&o===bg)o.material.map.dispose();});PORT.r.setSize(192,192);PHOTO_CACHE[key]=url;portRelease();return url;}catch(e){portRelease();return null;}}
 const SHOT_LINE={spring:['온천에서 찍은 거야. 김 때문에 좀 뿌옇지?','온천 갔다가 한 장. 얼굴 빨갛지?'],tree:['트리에 소원 카드 걸던 날이야','트리 앞에서 찍었어. 불빛 예쁘지?'],fish:['낚시하다가 찍었어. 이날도 못 잡았어','잔교 끝에서 한 장. 바람 시원했어'],fountain:['분수 앞에서 한 장. 물소리 좋았어','광장에서 찍었어. 다들 표정 좋지?'],camp:['캠핑장에서 불멍하다가 찍었어','캠핑 간 날이야. 밤공기 좋았어']};
 function pPhoto(c,P){const MEM=[['spring','이거 우리 그때야. 같이 온천 갔던 날.'],['fish','같이 낚시하던 날. 결국 못 잡았지만.']].filter(([k])=>memAgo(c,k)!=null).sort((p,q)=>memAgo(c,p[0])-memAgo(c,q[0]));
   let kind,chars,line;
   if(MEM.length){kind=MEM[0][0];chars=[c,hero];line=MEM[0][1];}
   else{const hb=persHobby(c),hh=frHash(c.name);
     const own={'별 보기':'stars','그림 그리기':'slime','요리':'cake','구름 구경':'bouquet','책 읽기':'bouquet','낮잠':'stars','산책':'fish','노래 흥얼거리기':'fountain','나무 깎기':'slime'}[hb];
-    const K2=own?[own,'spring','fish','fountain']:['spring','fish','fountain'];kind=K2[hh%K2.length];
+    const K2=own?[own,'selfie','fest','spring','fish','fountain']:['selfie','fest','spring','fish','fountain'];kind=K2[hh%K2.length];
+    if(kind==='selfie'||kind==='fest'){const oth=residents.filter(q=>q!==c);const ch=kind==='selfie'?[c,oth[hh%Math.max(1,oth.length)]].filter(Boolean):[c].concat(oth.slice(hh%Math.max(1,oth.length)).concat(oth).slice(0,2));
+      const url=photoURL(kind==='selfie'?'group':'fest',[...new Set(ch)],kind==='selfie'?{close:true,tilt:0.1}:{});const LS={selfie:['우리 둘이 셀카 찍었어. 얼굴 너무 크게 나왔다','같이 셀카! 이거 내가 제일 잘 나온 사진이야'],fest:['축제 때 무대에서 같이 노래했어. 떨렸는데 재밌었어','축제 날 무대 위에서 한 장! 불꽃 보이지?']};line=pick(LS[kind]);
+      const f=new T.Group();vB(1.18,0.92,0.06,0xd6a47e,0,0,0,f);const mat=new T.MeshStandardMaterial({color:0xffffff,roughness:0.9});const ph=new T.Mesh(new T.PlaneGeometry(1.0,0.75),mat);ph.position.z=0.035;f.add(ph);if(url)new T.TextureLoader().load(url,tx=>{mat.map=tx;mat.needsUpdate=true;});vWall(Math.PI-0.55,1.55,f,3.62);vdReg(f,'pphoto',{line,url});return;}
     if(['stars','slime','bouquet','cake'].includes(kind)){const CN=['누워 있는 고양이자리','하품하는 토끼자리','쉬어 가는 곰자리','졸린 구름자리','작은 찻잔자리'],CW=['고마워','오늘도 수고','같이 먹자','행복해'];
       const url=kind==='stars'?picStars(hh,CN[hh%CN.length]):kind==='slime'?picSlime(hh):kind==='bouquet'?picBouquet(hh):picCake(hh,CW[hh%CW.length]);
       const LN={stars:['내가 만든 별자리야. 밤에 이어 봤어','별 이어서 만든 내 별자리. 이름도 지었어'],slime:['공방에서 만든 슬라임이야. 말랑말랑해','처음 만든 슬라임. 반짝이를 너무 넣었나?'],bouquet:['꽃집에서 받은 꽃다발. 너무 예뻐서 찍었어','꽃 시들기 전에 찍어 뒀어'],cake:['요리교실에서 만든 케이크야. 글씨 삐뚤지?','케이크에 글씨 써 봤어. 맛도 괜찮았어']};
@@ -5346,7 +5376,7 @@ const GC_CODE='burnoutvillage';
 function gcEvent(name){try{if(window.goatcounter&&window.goatcounter.count)window.goatcounter.count({path:'놀이/'+name,title:name,event:true});}catch(e){}}
 const gcOnce=new Set();function gcDay(name){const k=name+dKey();if(gcOnce.has(k))return;gcOnce.add(k);gcEvent(name);}
 if(/github\.io$/.test(location.hostname)){const sc=document.createElement('script');sc.async=true;sc.src='https://gc.zgo.at/count.js';sc.dataset.goatcounter=`https://${GC_CODE}.goatcounter.com/count`;document.head.appendChild(sc);}
-const BUILD='20261209013544';
+const BUILD='20261209014854';
 // 새 버전이 올라오면 알려 주기 (홈 화면 앱이 예전 화면을 붙잡고 있을 때를 위해)
 (function(){if(location.hostname.indexOf('github.io')<0)return;let shown=false;const chk=()=>{if(shown||document.hidden)return;fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{const m=t.match(/const BUILD='([^']+)'/);if(m&&m[1]!==BUILD&&!shown){shown=true;const b=document.createElement('button');b.type='button';b.textContent='마을이 새로워졌어요 · 눌러서 새로고침';b.style.cssText='position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom,0px) + 18px);z-index:90;border:0;border-radius:22px;padding:12px 20px;background:#fffaf2;color:#6a5a4a;box-shadow:0 6px 18px rgba(60,50,80,.22);font:16px Gowun Dodum,Noto Sans KR,Apple SD Gothic Neo,system-ui,sans-serif';b.onclick=()=>{try{persist();}catch(e){}location.reload();};b.addEventListener('pointerdown',e=>e.stopPropagation());document.body.appendChild(b);}}).catch(()=>{});};
   setTimeout(chk,20000);setInterval(chk,5*60000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)setTimeout(chk,1500);});})();
