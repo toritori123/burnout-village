@@ -3139,24 +3139,30 @@ function openFb(on){if(on){setAuto(false);drawFb();}fbEl.classList.toggle('hide'
 let fireSnd=null;
 // 모닥불 ASMR: 바람 같은 잡음 대신, 장작이 타닥·톡 하고 터지는 소리를 직접 만들어 12초짜리로 돌려요
 let fireBuf=null;
-function fireBuffer(a){if(fireBuf)return fireBuf;const sr=a.sampleRate,N=Math.floor(sr*12),b=a.createBuffer(2,N,sr),L=b.getChannelData(0),R=b.getChannelData(1);
-  const add=(t0,fn,len,pan)=>{const s0=Math.floor(t0*sr),n=Math.floor(len*sr),gl=Math.cos((pan+1)*Math.PI/4),gr=Math.sin((pan+1)*Math.PI/4);for(let k=0;k<n;k++){const v=fn(k/sr),q=(s0+k)%N;L[q]+=v*gl;R[q]+=v*gr;}};
-  // 아주 낮고 따뜻한 웅웅 (거의 안 들리게, 숨 쉬듯 천천히)
-  {let l=0,l2=0;for(let k=0;k<N;k++){l=(l+0.02*(Math.random()*2-1))/1.02;l2+=(l-l2)*0.04;const m=0.6+0.4*Math.sin(2*Math.PI*k/N*3)*Math.sin(2*Math.PI*k/N*7+1);const v=l2*0.9*m;L[k]+=v;R[k]+=v;}}
-  // 타닥: 짧고 또렷한 딸깍이 1~5개씩 무리 지어
-  let t=0;while(t<12){t+=-Math.log(1-Math.random())/7.5;const nC=1+Math.floor(Math.random()**1.6*5),pan=Math.random()*1.4-0.7;let tc=t;
-    for(let c=0;c<nC;c++){const A=0.04+Math.random()**2.2*0.42,tau=0.0004+Math.random()*0.0016,f=2200+Math.random()*4200,rt=0.0008+Math.random()*0.002;let pv=0;
-      add(tc,x=>{const w=Math.random()*2-1,hp=w-pv;pv=w;return A*(hp*0.55*Math.exp(-x/tau)+0.5*Math.sin(2*Math.PI*f*x)*Math.exp(-x/rt));},0.012,pan);tc+=0.003+Math.random()*0.03;}}
-  // 톡: 가끔 나무 속 수분이 터지는 둥근 소리
-  t=0.5;while(t<12){t+=1.6+Math.random()*3.5;const A=0.35+Math.random()*0.3,f=700+Math.random()*700,pan=Math.random()*1.2-0.6;let lp=0;
-    add(t,x=>{const w=Math.random()*2-1;lp+=(w-lp)*0.35;return A*(lp*Math.exp(-x/0.006)*0.8+0.45*Math.sin(2*Math.PI*f*x*(1-x*3))*Math.exp(-x/0.012));},0.06,pan);
-    if(Math.random()<0.5){let t2=t+0.04;for(let c=0;c<3;c++){const A2=0.05+Math.random()*0.12;let pv=0;add(t2,x=>{const w=Math.random()*2-1,hp=w-pv;pv=w;return A2*hp*Math.exp(-x/0.0008);},0.006,pan);t2+=0.02+Math.random()*0.06;}}}
-  // 치익: 아주 가끔 수액이 끓는 작은 쉿 소리
-  t=2;while(t<12){t+=4+Math.random()*5;const d=0.6+Math.random()*0.8,pan=Math.random()-0.5;let pv=0;add(t,x=>{const w=Math.random()*2-1,hp=w-pv;pv=w;return hp*0.012*Math.sin(Math.PI*x/d);},d,pan);}
-  let mx=0;for(let k=0;k<N;k++)mx=Math.max(mx,Math.abs(L[k]),Math.abs(R[k]));const sc=0.9/Math.max(mx,1e-6);for(let k=0;k<N;k++){L[k]*=sc;R[k]*=sc;}
+function fireBuffer(a){if(fireBuf)return fireBuf;const sr=a.sampleRate,D=12,N=Math.floor(sr*D),b=a.createBuffer(2,N,sr),L=b.getChannelData(0),R=b.getChannelData(1);
+  const rnd=()=>Math.random()*2-1;
+  // 1) 불길이 일렁이는 '화르르' 바탕: 낮은~중간 대역 잡음이 불규칙하게 커졌다 작아졌다 (좌우 살짝 다르게)
+  for(const [C,seed] of [[L,0],[R,1]]){let b0=0,b1=0,b2=0,lp=0,lp2=0,hp=0,env=0.7,tgt=0.7,cnt=0,hs=0,hsp=0;
+    for(let k=0;k<N;k++){const w=rnd();
+      b0=0.99765*b0+w*0.0990460;b1=0.96300*b1+w*0.2965164;b2=0.57000*b2+w*1.0526913;const pink=(b0+b1+b2+w*0.1848)*0.11;   // 핑크 잡음
+      lp+=(pink-lp)*0.16;lp2+=(lp-lp2)*0.2;hp+=(lp2-hp)*0.03;const body=lp2-hp;   // 약 150~1000Hz 둥근 대역
+      if(--cnt<=0){cnt=Math.floor(sr*(0.04+Math.random()*0.12));tgt=0.35+Math.random()**0.7*0.9;}env+=(tgt-env)*0.0009;  // 일렁임
+      hs+=(w-hs)*0.6;const air=(w-hs)-hsp;hsp=(w-hs)*0.0;   // 아주 옅은 쉬익
+      C[k]+=body*1.5*env+air*0.012*env;}}
+  // 2) 타닥: 나무가 갈라지는 아주 짧은 잡음 톡톡 (모여서 터지기도, 가끔 크게)
+  const burst=(t0,A,len,cut,pan)=>{const s0=Math.floor(t0*sr),n=Math.max(8,Math.floor(len*sr)),gl=Math.cos((pan+1)*Math.PI/4),gr=Math.sin((pan+1)*Math.PI/4);let l=0;
+    for(let k=0;k<n;k++){const x=k/n,e=x<0.04?x/0.04:Math.exp(-(x-0.04)*7);const w=rnd();l+=(w-l)*cut;const v=A*e*(w-l*0.7);const q=(s0+k)%N;L[q]+=v*gl;R[q]+=v*gr;}};
+  let t=0;while(t<D){t+=-Math.log(1-Math.random())/6.5;const pan=Math.random()*1.4-0.7,nC=1+Math.floor(Math.random()**1.8*7);let tc=t;
+    for(let c=0;c<nC;c++){const A=0.12+Math.random()**3*1.1;burst(tc,A,0.0006+Math.random()*0.0025,0.15+Math.random()*0.5,pan+rnd()*0.1);tc+=0.004+Math.random()**2*0.06;}}
+  // 3) 퍽: 가끔 장작이 툭 터지는 좀 더 두툼한 소리 + 뒤따르는 잔불똥
+  t=0.8;while(t<D){t+=1.4+Math.random()*3.2;const pan=Math.random()*1.2-0.6;burst(t,0.9+Math.random()*0.4,0.008+Math.random()*0.01,0.5+Math.random()*0.3,pan);
+    let t2=t+0.01;const m=2+Math.floor(Math.random()*5);for(let c=0;c<m;c++){t2+=0.006+Math.random()*0.05;burst(t2,0.1+Math.random()*0.35,0.0008+Math.random()*0.002,0.2+Math.random()*0.5,pan);}}
+  // 4) 이음매 부드럽게: 끝 0.4초를 처음과 겹쳐서 반복해도 티 안 나게
+  const X=Math.floor(sr*0.4);for(let k=0;k<X;k++){const f=k/X;for(const C of [L,R]){const a0=C[k],a1=C[N-X+k];C[k]=a0*f+a1*(1-f);}}
+  let mx=0;for(let k=0;k<N-X;k++)mx=Math.max(mx,Math.abs(L[k]),Math.abs(R[k]));const sc=0.9/Math.max(mx,1e-6);for(let k=0;k<N;k++){L[k]*=sc;R[k]*=sc;}
   fireBuf=b;return b;}
-function fireAmb(on){if(!save.settings.sound)on=false;try{if(on&&!fireSnd){ac=ac||mkAC();const src=ac.createBufferSource();src.buffer=fireBuffer(ac);src.loop=true;
-    const hs=ac.createBiquadFilter();hs.type='highshelf';hs.frequency.value=7000;hs.gain.value=-4;const g=ac.createGain();g.gain.value=0.0001;src.connect(hs);hs.connect(g);g.connect(ac.destination);src.start(0,Math.random()*12);g.gain.setTargetAtTime(0.32,ac.currentTime,1.0);fireSnd={src,g};}
+function fireAmb(on){if(!save.settings.sound)on=false;try{if(on&&!fireSnd){ac=ac||mkAC();const src=ac.createBufferSource();src.buffer=fireBuffer(ac);src.loop=true;src.loopStart=0;src.loopEnd=src.buffer.duration-0.4;
+    const hs=ac.createBiquadFilter();hs.type='highshelf';hs.frequency.value=7000;hs.gain.value=-4;const g=ac.createGain();g.gain.value=0.0001;src.connect(hs);hs.connect(g);g.connect(ac.destination);src.start(0,Math.random()*12);g.gain.setTargetAtTime(0.42,ac.currentTime,1.0);fireSnd={src,g};}
   if(!on&&fireSnd){const F=fireSnd;fireSnd=null;F.g.gain.setTargetAtTime(0.0001,ac.currentTime,0.6);setTimeout(()=>{try{F.src.stop();}catch(e){}},3000);}}catch(e){}}
 let sizzleSnd=null;
 function sizzle(on){try{if(on&&!sizzleSnd&&save.settings.sound){ac=ac||mkAC();const src=ac.createBufferSource();src.buffer=nb();src.loop=true;const hp=ac.createBiquadFilter();hp.type='highpass';hp.frequency.value=3000;const g=ac.createGain();g.gain.value=0.0001;src.connect(hp);hp.connect(g);g.connect(ac.destination);src.start();g.gain.setTargetAtTime(0.012,ac.currentTime,0.4);sizzleSnd={src,g};}
