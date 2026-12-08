@@ -3740,15 +3740,19 @@ function lpStart(){if(LP.on)return;LP.on=true;LP.bar=0;const prog=[[57,60,64],[5
   bar();LP.iv=setInterval(bar,2400);}
 function lpStop(){LP.on=false;clearInterval(LP.iv);LP.iv=null;}
 // 소품을 누르면 먼저 그 앞까지 걸어가서, 마주 보고 사용해요
-function hamOff(){if(!VD.ham&&!VD.hamQ)return;VD.ham=false;VD.hamQ=null;hero.g.quaternion.identity();if(VD.hamO){hero.g.rotation.y=room.rotation.y+VD.hamO.rotation.y;VD.hamO.rotation.z=0;}if(hero.pose==='bed')hero.pose='stand';}
-function vdUse(r){if(!visit.on)return;if(r.type==='hammock'&&VD.ham){const P=VD.hamP&&VD.hamP.clone();hamOff();leaveSeat(hero);if(P)hero.g.position.set(P.x,P.y,P.z);return;}
-  const P=r.o.getWorldPosition(new T.Vector3()),C=room.localToWorld(V(0,0,0)),d=V(C.x-P.x,0,C.z-P.z).normalize(),near=r.type==='hammock'?1.1:0.95,tx=P.x+d.x*near*RS,tz=P.z+d.z*near*RS;
+function hamOff(){if(!VD.ham&&!VD.hamQ)return;VD.ham=false;VD.hamQ=null;hero.g.quaternion.identity();if(VD.hamO){hero.g.rotation.y=room.rotation.y+VD.hamO.rotation.y;if(VD.hamSway)VD.hamO.rotation.z=0;}if(hero.pose==='bed')hero.pose='stand';}
+function vdUse(r){if(!visit.on)return;if((r.type==='hammock'||r.type==='pbed')&&VD.ham){const P=VD.hamP&&VD.hamP.clone(),isBed=VD.hamSway===false,O=VD.hamO;hamOff();leaveSeat(hero);if(isBed&&O){const B=O.getWorldPosition(new T.Vector3()),C=room.localToWorld(V(0,0,0)),d=V(C.x-B.x,0,C.z-B.z).normalize();hero.g.position.set(B.x+d.x*1.6*RS,0,B.z+d.z*1.6*RS);hero.task=null;}else if(P)hero.g.position.set(P.x,P.y,P.z);return;}
+  const P=r.o.getWorldPosition(new T.Vector3()),C=room.localToWorld(V(0,0,0)),d=V(C.x-P.x,0,C.z-P.z).normalize(),near=r.type==='hammock'?1.1:r.type==='pbed'?1.55:0.95,tx=P.x+d.x*near*RS,tz=P.z+d.z*near*RS;
   if(hero.seat&&!VD.ham)leaveSeat(hero);
   if(Math.hypot(hero.g.position.x-tx,hero.g.position.z-tz)<0.5*RS){hero.faceAt=V(P.x,0,P.z);vdDo(r);return;}
-  doAt(hero,tx,tz,'stand',r.type==='hammock'?0.2:1.4,{face:V(P.x,0,P.z),start:()=>vdDo(r)});}
+  doAt(hero,tx,tz,'stand',(r.type==='hammock'||r.type==='pbed')?0.2:1.4,{face:V(P.x,0,P.z),start:()=>vdDo(r)});}
 function vdDo(r){const c=visit.c,o=r.o;if(!visit.on)return;const say=(s,d=2.2)=>c&&c.say(s,d);const me=(s,d=1.8)=>hero.say(s,d);
   switch(r.type){
-   case 'pbed':{sfx((ac,t)=>nz(t,0.3,500,0.8,0.02));me(pick(['폭신하다','이불 좋다','눕고 싶다']),1.6);setTimeout(()=>say(r.line,2.8),700);break;}
+   case 'pbed':{// 친구 침대에 폴짝 올라가 베개 쪽으로 머리 두고 눕기 (다시 누르면 내려와요)
+     const top=(o.userData.top||0.6),W=o.localToWorld(V(0,top,0.15)),ry=room.rotation.y+o.rotation.y;hero.task={phase:'do',t:99999,age:0};sfx((ac,t)=>nz(t,0.3,500,0.8,0.02));
+     hero.hop={a:hero.g.position.clone(),b:V(W.x,W.y,W.z),t:0,dur:0.7,h:0.3,face:ry,cb:()=>{const sc=hero.g.scale.y,head=V(0,0,-1).applyQuaternion(o.getWorldQuaternion(new T.Quaternion())).setY(0).normalize(),up=V(0,1,0),x=V().crossVectors(head,up);
+       VD.hamQ=new T.Quaternion().setFromRotationMatrix(new T.Matrix4().makeBasis(x,head,up));VD.hamP=V(W.x,W.y+0.3*sc,W.z).addScaledVector(head,-0.95*sc);
+       hero.seat={b:{x:W.x,z:W.z,ry},y:VD.hamP.y};hero.pose='bed';VD.ham=true;VD.hamO=o;VD.hamSway=false;me(pick(['포근하다','이불 좋다']),2);setTimeout(()=>{if(VD.ham)say(r.line,2.8);},1600);}};break;}
    case 'pdeco':{say(r.line,2.8);if(o)o.scale&&(VD.wob=o,VD.wobT=0.5);break;}
    case 'guitar':{VD.gi=((VD.gi||0)+1)%GCH.length;const ch=GCH[VD.gi];ch.forEach((m,i)=>pluck(midiF(m),i*0.035,0.045));vdFloatNote(o);o.rotation.z=(o.rotation.z||0);VD.wob=o;VD.wobT=0.5;
      if(Math.random()<0.4)(Math.random()<0.5?me:say)(pick(['띠링~','오 소리 좋다','한 번 더!','이 코드 예쁘다','같이 노래 부를래?']));break;}
@@ -3763,7 +3767,7 @@ function vdDo(r){const c=visit.c,o=r.o;if(!visit.on)return;const say=(s,d=2.2)=>
      const W=o.localToWorld(V(0,0.86,0)),ry=room.rotation.y+o.rotation.y;hero.task={phase:'do',t:99999,age:0};
      hero.hop={a:hero.g.position.clone(),b:V(W.x,W.y,W.z),t:0,dur:0.8,h:0.35,face:ry,cb:()=>{const sc=hero.g.scale.y,head=V(-1,0,0).applyQuaternion(o.getWorldQuaternion(new T.Quaternion())).setY(0).normalize(),up=V(0,1,0),x=V().crossVectors(head,up);
        VD.hamQ=new T.Quaternion().setFromRotationMatrix(new T.Matrix4().makeBasis(x,head,up));VD.hamP=V(W.x,W.y+0.3*sc,W.z).addScaledVector(head,-0.95*sc);
-       hero.seat={b:{x:W.x,z:W.z,ry},y:VD.hamP.y};hero.pose='bed';VD.ham=true;VD.hamO=o;
+       hero.seat={b:{x:W.x,z:W.z,ry},y:VD.hamP.y};hero.pose='bed';VD.ham=true;VD.hamO=o;VD.hamSway=true;
        me(pick(['흔들흔들~ 잠 온다','하아… 너무 편하다']),2.4);setTimeout(()=>{if(VD.ham)say(pick(['거기 누우면 5분 만에 잠들어','푹 쉬다 가~']),2.4);},2200);}};break;}
    case 'mobile':{VD.spinBoost=2.5;sfx((ac,t)=>{[0,0.18,0.36,0.54].forEach((d,i)=>tone(t+d,[1319,1568,1760,2093][i],0.01,1.4));});me('구름이 빙글빙글~',1.8);break;}
    case 'moon':{sfx((ac,t)=>tone(t,880,0.012,1.6));me('달빛 조명 예쁘다',1.8);break;}
@@ -3781,7 +3785,7 @@ function vdDo(r){const c=visit.c,o=r.o;if(!visit.on)return;const say=(s,d=2.2)=>
    default:{say('편하게 구경해~',1.8);}}}
 function vdUseTick(dt,t){if(VD.ham){if(!hero.seat||!visit.on){hamOff();}
     else{// 해먹에 누운 자세: 베개 쪽에 머리, 아주 천천히 살랑살랑
-      const sw=Math.sin(t*0.9)*0.03;if(VD.hamO)VD.hamO.rotation.z=sw;
+      const sw=VD.hamSway?Math.sin(t*0.9)*0.03:0;if(VD.hamO&&VD.hamSway)VD.hamO.rotation.z=sw;
       if(VD.hamQ){hero.g.quaternion.copy(VD.hamQ).multiply(new T.Quaternion().setFromAxisAngle(V(0,1,0),sw*0.6));hero.g.position.copy(VD.hamP);hero.pose='bed';}}}
   if(VD.wob&&VD.wobT>0){VD.wobT-=dt;VD.wob.rotation.z=Math.sin(t*9)*0.06*Math.min(1,VD.wobT);if(VD.wobT<=0)VD.wob.rotation.z=0;}
   if(VD.roll&&VD.rollT>0){VD.rollT-=dt;VD.roll.position.x+=dt*0.4;VD.roll.rotation.z-=dt*4;}
@@ -3920,7 +3924,7 @@ function pTex(kind,pat,a,b,rep){const key=kind+pat+a+b;if(PHTX[key])return PHTX[
   else if(pat==='patch'){const cols=[a,b,'#ffe0a0','#c8b4f0','#fff4e0','#a8c8f0'];for(let y=0;y<256;y+=64)for(let x=0;x<256;x+=64){g.fillStyle=cols[(R()*6)|0];g.fillRect(x,y,64,64);g.strokeStyle='rgba(255,255,255,.7)';g.setLineDash([5,4]);g.lineWidth=2;g.strokeRect(x+5,y+5,54,54);g.setLineDash([]);}}
   const t=new T.CanvasTexture(c);t.wrapS=t.wrapT=T.RepeatWrapping;if(rep)t.repeat.set(rep[0],rep[1]);t.anisotropy=4;PHTX[key]=t;return t;}
 function pBed(g,B,a,r){const bd=new T.Group();bd.position.set(Math.sin(a)*r,0,Math.cos(a)*r);bd.rotation.y=a+Math.PI;g.add(bd);const low=B.style==='low',fy=low?0.12:0.32;
-  vB(1.5,fy,2.1,B.frame,0,fy/2,0,bd);const mt=vB(1.36,0.22,1.96,0xffffff,0,fy+0.11,0,bd);
+  bd.userData.top=fy+0.33;vB(1.5,fy,2.1,B.frame,0,fy/2,0,bd);const mt=vB(1.36,0.22,1.96,0xffffff,0,fy+0.11,0,bd);
   const bt=pTex('b',B.blanket[0],B.blanket[1],B.blanket[2],[1.5,1.5]);const bl=new T.Mesh(new T.BoxGeometry(1.46,0.12,1.3),new T.MeshStandardMaterial({map:bt,roughness:0.95}));bl.position.set(0,fy+0.27,0.32);bd.add(bl);
   const fold=new T.Mesh(new T.BoxGeometry(1.46,0.06,0.18),clay(0xffffff,0.1));fold.position.set(0,fy+0.31,-0.3);bd.add(fold);
   vS(0.3,B.pillow,0,fy+0.33,-0.72,bd,1.5,0.4,0.62);
@@ -3962,7 +3966,17 @@ const PDECO={
  serious:g=>{const cl=new T.Group();vC(0.3,0.3,0.06,0x5a4230,0,0,0,cl,24).rotation.x=Math.PI/2;vC(0.26,0.26,0.02,0xf4efe4,0,0,0.035,cl,24).rotation.x=Math.PI/2;vB(0.02,0.18,0.02,0x2a2a2a,0,0.07,0.05,cl);vB(0.14,0.02,0.02,0x2a2a2a,0.06,0,0.05,cl);vWall(Math.PI*0.86,1.9,cl);
    const bd=new T.Group();vB(1.0,0.65,0.04,0x3a4a3e,0,0,0,bd);for(let i=0;i<4;i++)vB(0.5-i*0.08,0.02,0.01,0xe8e8e0,-0.15,0.2-i*0.12,0.03,bd);vWall(Math.PI*0.97,1.55,bd);
    const gl=new T.Group();gl.position.set(2.6,0,1.4);g.add(gl);vC(0.12,0.16,0.6,0x6a4a30,0,0.3,0,gl,10);const gb=vS(0.22,0x6a9ac8,0,0.82,0,gl);vS(0.08,0x8ac08a,0.12,0.88,0.14,gl,1,0.6,0.5);vdReg(gl,'pdeco',{line:'지구본 돌리면서 가 보고 싶은 데 고르는 중이야'});}};
+function pPhoto(c,P){const cv=document.createElement('canvas');cv.width=320;cv.height=240;const g=cv.getContext('2d');const H=P.house,sky=g.createLinearGradient(0,0,0,240);sky.addColorStop(0,H.wall[1]);sky.addColorStop(1,'#fff6ea');g.fillStyle=sky;g.fillRect(0,0,320,240);
+  g.fillStyle='#bfe3b0';g.beginPath();g.ellipse(160,250,240,80,0,0,7);g.fill();const col=(c.look&&c.look.color)||'#ffe9c8',k=c.look&&c.look.kind;
+  g.fillStyle=col;g.strokeStyle='rgba(0,0,0,.12)';g.lineWidth=3;
+  if(k==='rabbit'){for(const dx of[-22,22]){g.beginPath();g.ellipse(160+dx,70,12,34,dx/120,0,7);g.fill();g.stroke();}}else if(k==='cat'){for(const dx of[-40,40]){g.beginPath();g.moveTo(160+dx*1.1,92);g.lineTo(160+dx*0.75,48);g.lineTo(160+dx*0.35,86);g.closePath();g.fill();g.stroke();}}
+  else{for(const dx of[-44,44]){g.beginPath();g.arc(160+dx,82,18,0,7);g.fill();g.stroke();}}
+  g.beginPath();g.ellipse(160,150,58,52,0,0,7);g.fill();g.stroke();g.fillStyle='#3a3340';for(const dx of[-18,18]){g.beginPath();g.arc(160+dx,146,5,0,7);g.fill();}g.fillStyle='rgba(255,150,170,.6)';for(const dx of[-32,32]){g.beginPath();g.ellipse(160+dx,166,9,6,0,0,7);g.fill();}
+  g.strokeStyle='#3a3340';g.lineWidth=3;g.beginPath();g.arc(160,160,7,0.2,Math.PI-0.2);g.stroke();
+  const f=new T.Group();vB(1.18,0.92,0.06,0xd6a47e,0,0,0,f);const tx=new T.CanvasTexture(cv);const ph=new T.Mesh(new T.PlaneGeometry(1.0,0.75),new T.MeshStandardMaterial({map:tx,roughness:0.9}));ph.position.z=0.035;f.add(ph);vWall(Math.PI-0.55,1.55,f,3.62);
+  vdReg(f,'pdeco',{line:pick(['내 사진이야. 잘 나왔지?','이거 내가 제일 좋아하는 사진이야','사진 찍을 때 웃으라고 해서 웃었어'])});}
 function pHouse(c){const P=personaOf(c);if(!P||!P.house)return;const H=P.house,S=VD.hs={};
+  {const fm=interact.find(m=>m.userData.kind==='frame');S.myFrame=fm?fm.parent:null;if(S.myFrame)S.myFrame.visible=false;try{pPhoto(c,P);}catch(e){}}
   const wallM=ROOM_PANELS[0].children[0].material,trimM=ROOM_PANELS[0].children[1].material;S.wall={m:wallM,c:wallM.color.getHex(),e:wallM.emissive.getHex(),map:wallM.map};S.trim={m:trimM,c:trimM.color.getHex()};
   wallM.map=pTex('w',H.wall[0],H.wall[1],H.wall[2],[1,1.7]);wallM.color.set(0xffffff);wallM.emissive.set(new T.Color(H.wall[1]).multiplyScalar(0.1));wallM.needsUpdate=true;trimM.color.setHex(H.trim);
   const fl=room.children[0];S.floor={m:fl.material,c:fl.material.color.getHex(),map:fl.material.map};fl.material.map=pTex('f',H.floor[0],H.floor[1],H.floor[2],[4,4]);fl.material.color.set(0xffffff);fl.material.needsUpdate=true;
@@ -3970,7 +3984,7 @@ function pHouse(c){const P=personaOf(c);if(!P||!P.house)return;const H=P.house,S
   const rl=room.children.find(o=>o.isPointLight);if(rl){S.light={l:rl,c:rl.color.getHex(),i:rl.intensity};rl.color.setHex(H.light[0]);rl.intensity=H.light[1];}
   (H.extra||[]).forEach(([cl,k,x,y,z])=>{const l=new T.PointLight(cl,k,8);l.position.set(x,y,z);VD.g.add(l);});
   const bd=pBed(VD.g,H.bed,-1.75,2.35);vdReg(bd,'pbed',{line:P.bedLine});(PDECO[H.deco]||(()=>{}))(VD.g);}
-function pHouseOff(){const S=VD.hs;if(!S)return;if(S.wall){S.wall.m.map=S.wall.map;S.wall.m.color.setHex(S.wall.c);S.wall.m.emissive.setHex(S.wall.e);S.wall.m.needsUpdate=true;}if(S.trim)S.trim.m.color.setHex(S.trim.c);
+function pHouseOff(){const S=VD.hs;if(!S)return;if(S.myFrame)S.myFrame.visible=true;if(S.wall){S.wall.m.map=S.wall.map;S.wall.m.color.setHex(S.wall.c);S.wall.m.emissive.setHex(S.wall.e);S.wall.m.needsUpdate=true;}if(S.trim)S.trim.m.color.setHex(S.trim.c);
   if(S.floor){S.floor.m.map=S.floor.map;S.floor.m.color.setHex(S.floor.c);S.floor.m.needsUpdate=true;}(S.lines||[]).forEach(o=>o.visible=true);if(S.light){S.light.l.color.setHex(S.light.c);S.light.l.intensity=S.light.i;}VD.hs=null;}
 function vdBuild(c){vdClear();const g=new T.Group();g.userData.noOcc=true;room.add(g);VD.g=g;const T0=frTaste(c);(VHOBBY[T0.hobby]||VHOBBY['책 읽기'])(g);(VKIND[c.look&&c.look.kind]||(()=>{}))(g);try{pHouse(c);}catch(e){console.warn(e);}VD.plant=room.children.find(o=>o.isGroup&&Math.abs(o.position.x-2.4)<0.01&&Math.abs(o.position.z-1.6)<0.01)||null;if(VD.plant&&VD.hs)VD.plant.visible=false;
   // 좋아하는 간식 접시를 탁자 위에
