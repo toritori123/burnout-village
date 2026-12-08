@@ -2406,7 +2406,8 @@ function upsertPeer(p){if(!p||p.isMe||p.kind!=='viewer')return;const pr=p.presen
   try{const gf=pr.gf;if(gf&&gf.t&&gf.t!==g.gft){g.gft=gf.t;if(gf.a===hero.area&&Math.hypot(hero.g.position.x-gf.x,hero.g.position.z-gf.z)<3.2&&Array.isArray(gf.m)){const mats=gf.m.slice(0,9).map(i=>petalMats[i|0]).filter(Boolean);if(mats.length){if(gf.bq)hero.holdBouquet(mats);else{hero.hold(null);mats.slice(0,5).forEach(m=>hero.hold(m));}hero.faceAt=c.g.position.clone();hero.smileT=2.2;hero.say(gf.bq?'꽃다발이다! 고마워':'꽃 선물이다! 고마워',2.6);c.smileT=2;toast(`🌷 ${ghostName(g)}님이 꽃을 선물했어요`,2.6);boing(0.5,1.4);}}}}catch(e){}
   const wy=wait?(wait.wy??0):y;c.netPose=wait?(wait.pose||'stand'):okPose(pr.p);c.netRy=Number.isFinite(pr.r)?pr.r:null;c._waiting=!!wait;
   c.seat=wy>0.15?{b:null,y:wy}:null;c.inSpring=c.inWater=wy<-0.1;setRobe(c,!!pr.w);
-  if(pr.st&&pr.st!==g.st&&typeof pr.s==='string'){g.st=pr.st;if(Date.now()-pr.st<8000)c.say(pr.s.slice(0,40),2.8);}}
+  if(pr.st&&pr.st!==g.st&&typeof pr.s==='string'){g.st=pr.st;if(Date.now()-pr.st<8000)c.say(pr.s.slice(0,40),2.8);}
+  if(Array.isArray(pr.wc)&&pr.wc.length&&JSON.stringify(pr.wc)!==g.wcK){g.wcK=JSON.stringify(pr.wc);try{xwGot(ghostName(g),pr.wc);}catch(e){}}}
 // 다른 사람에게 꽃 주기: 들고 있던 꽃을 건네면, 상대 화면에서도 그 꽃을 받아요
 function givePeer(c){gcDay('다른 사람에게 꽃 선물');const cp=c.g.position,p=hero.g.position,d=Math.hypot(p.x-cp.x,p.z-cp.z)||1;
   doAt(hero,cp.x+(p.x-cp.x)/d*1.15,cp.z+(p.z-cp.z)/d*1.15,'stand',1.5,{face:cp.clone(),start:()=>{const mats=hero.holdMats.slice(),bq=hero.bouquet;if(!mats.length)return;
@@ -2472,7 +2473,7 @@ function updateNet(dt){if(!net.room)return;
      const h=hero.g.position,dx=a.x-h.x,dz=a.z-h.z,d=Math.hypot(dx,dz);if(d<0.95&&!hero.seat){const k=(0.95-(d||0.01))*Math.min(1,dt*6);a.x+=(d?dx/d:1)*k;a.z+=(d?dz/d:0)*k;}}}
   const n=net.ghosts.size;$('netBtn').hidden=false;$('netN').textContent=n+1;$('netCh').textContent=net.ch;
   if(net.giftT>0)net.giftT-=dt;if(net.emoteT>0)net.emoteT-=dt;followTick(dt);net.sendT-=dt;if(net.sendT>0)return;net.sendT=0.15;
-  const p=hero.g.position,pr={v:1,k:hero.look.kind,c:hero.look.color,n:(save.nick||'').slice(0,10),a:hero.area,x:+p.x.toFixed(2),z:+p.z.toFixed(2),y:+p.y.toFixed(2),r:+hero.g.rotation.y.toFixed(2),p:hero.pose,w:hero.robeOn?1:0,ch:net.ch,s:net.say,st:net.sayT,...(net.gift&&net.giftT>0?{gf:net.gift}:{}),...(net.emote&&net.emoteT>0?{em:net.emote}:{})};
+  const p=hero.g.position,pr={v:1,k:hero.look.kind,c:hero.look.color,n:(save.nick||'').slice(0,10),a:hero.area,x:+p.x.toFixed(2),z:+p.z.toFixed(2),y:+p.y.toFixed(2),r:+hero.g.rotation.y.toFixed(2),p:hero.pose,w:hero.robeOn?1:0,ch:net.ch,s:net.say,st:net.sayT,...(xwSend()?{wc:xwSend()}:{}),...(net.gift&&net.giftT>0?{gf:net.gift}:{}),...(net.emote&&net.emoteT>0?{em:net.emote}:{})};
   const key=JSON.stringify(pr);if(key===net.lastSent)return;net.lastSent=key;net.room.presence(pr).catch(()=>{});}
 // Claude 밖(일반 웹사이트)이나 Claude에서 연결이 안 될 때: 서버 없이 브라우저끼리 바로 연결(P2P)
 let T2mod=null;
@@ -4440,7 +4441,14 @@ const XW_COL=[['빨강',0xff8a8a],['초록',0x8fd4a0],['노랑',0xffe08a],['하�
 const XW_RES={'낮잠':'내년에도 푹 자게 해 주세요. 꿈에 떡볶이도요','구름 구경':'친구들이랑 오래오래 같이 놀게 해 주세요!','산책':'다들 안 아프게. 그거면 됐다','별 보기':'조용한 밤이 많았으면','노래 흥얼거리기':'내년엔 축제 무대에서 노래하게 해 주세요!!','책 읽기':'좋아하는 문장을 더 많이 만나게 해 주세요','그림 그리기':'들키지 않는 장난 딱 하나만 성공하게 해 주세요','요리':'우리 동네 다들 따뜻하게 먹고 자게 해 주세요','나무 깎기':'천천히, 오래 쓰는 걸 만들고 싶다'};
 function xwYear(){const d=nowD();return d.getMonth()===0?d.getFullYear()-1:d.getFullYear();}
 function xwMine(){const s=xsLoad();return (s.wish&&s.wish[xwYear()])||[];}
-function xwAll(){const mine=xwMine().map((w,i)=>({t:w.t,col:w.col,me:true,i,a:w.a}));const res=residents.slice(0,6).map(c=>{const h=persHobby(c);return h&&XW_RES[h]?{t:XW_RES[h],col:XW_COL[frHash(c.name)%4][1],from:c.name}:null;}).filter(Boolean);return res.concat(mine);}
+const XWO_KEY='bv-xwo',XW_BAD=/(씨발|시발|ㅅㅂ|병신|ㅂㅅ|개새|좆|존나|지랄|꺼져|죽어|섹스|fuck|shit)/i;
+function xwoLoad(){try{const o=JSON.parse(localStorage.getItem(XWO_KEY)||'{}');return o&&o.y===xwYear()?o:{y:xwYear(),list:[],hide:[]};}catch(e){return{y:xwYear(),list:[],hide:[]};}}
+function xwoSave(o){try{localStorage.setItem(XWO_KEY,JSON.stringify(o));}catch(e){}}
+function xwSend(){try{if(!isXmasSeason())return null;const m=xwMine();return m.length?m.map(w=>[String(w.t).slice(0,40),w.col]):null;}catch(e){return null;}}
+function xwGot(from,arr){const o=xwoLoad();let ch=false;for(const it of arr.slice(0,5)){if(!Array.isArray(it))continue;const t=String(it[0]||'').replace(/[<>]/g,'').slice(0,40).trim();if(!t||XW_BAD.test(t))continue;const col=XW_COL.some(q=>q[1]===it[1])?it[1]:XW_COL[0][1];const nm=String(from||'이웃').slice(0,10);
+  if(o.list.some(q=>q.t===t&&q.from===nm))continue;o.list.push({t,col,from:nm,at:Date.now()});ch=true;}
+  if(ch){o.list=o.list.slice(-30);xwoSave(o);xwBuild();}}
+function xwAll(){const mine=xwMine().map((w,i)=>({t:w.t,col:w.col,me:true,i,a:w.a}));const res=residents.slice(0,6).map(c=>{const h=persHobby(c);return h&&XW_RES[h]?{t:XW_RES[h],col:XW_COL[frHash(c.name)%4][1],from:c.name}:null;}).filter(Boolean);const oo=xwoLoad(),others=oo.list.filter(q=>!oo.hide.includes(q.from+'|'+q.t)).slice(-14).map(q=>({t:q.t,col:q.col,from:q.from,other:true}));return res.concat(others,mine);}
 let xwG=null;const xwCam={t:0,p:null};
 function xwBuild(){if(xwG){xmas.g.remove(xwG);xwG.traverse(o=>{if(o.geometry)o.geometry.dispose();const k=interact.indexOf(o);if(k>=0)interact.splice(k,1);});}xwG=new T.Group();xmas.g.add(xwG);
   const T4=[[1.25,1.0,0.55],[1.0,0.9,1.15],[0.78,0.8,1.7],[0.52,0.7,2.2]];
@@ -4453,9 +4461,9 @@ function xwMenu(){if(!xmas.g.visible||talking||indoor)return;const mine=xwMine()
   if(mine.length<5)O.push({t:'소원 카드 걸기',f:()=>{closeTalk();xwWrite();}});
   if(all.length)O.push({t:'걸린 카드 읽어 보기',f:()=>{closeTalk();xwRead(0);}});
   O.push({t:'그냥 구경할래',f:closeTalk});
-  talkUI('크리스마스 트리',mine.length?`내가 건 카드 ${mine.length}장, 주민들 카드도 걸려 있어요.`:'바라는 걸 카드에 한 줄 적어서 걸 수 있어요. 내 카드는 나만 볼 수 있어요.',O);}
+  talkUI('크리스마스 트리',mine.length?`내가 건 카드 ${mine.length}장, 주민들 카드도 걸려 있어요.`:'바라는 걸 카드에 한 줄 적어서 걸 수 있어요. 내 카드는 같은 마을에 들어온 사람들 트리에도 걸려요.',O);}
 function xwWrite(){const ex=v=>String(v).replace(/[&<>"']/g,q=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[q]));let col=XW_COL[0][1];
-  $('letPaper').innerHTML=`<h3>🎄 소원 카드</h3><p style="margin:0 0 8px;color:#8a7a66;font-size:15px">거창하지 않아도 돼요. 작은 바람도 좋아요.</p><textarea id="xwTx" maxlength="40" placeholder="예) 내년엔 조금 더 푹 자기" style="min-height:70px"></textarea>
+  $('letPaper').innerHTML=`<h3>🎄 소원 카드</h3><p style="margin:0 0 8px;color:#8a7a66;font-size:15px">거창하지 않아도 돼요. 같은 마을 사람들도 볼 수 있으니, 개인적인 이야기는 빼 주세요.</p><textarea id="xwTx" maxlength="40" placeholder="예) 내년엔 조금 더 푹 자기" style="min-height:70px"></textarea>
    <div id="xwCol" style="display:flex;gap:10px;margin:10px 0">${XW_COL.map(([n,c],i)=>`<button type="button" data-c="${c}" aria-label="${n}" style="width:38px;height:38px;border-radius:50%;border:3px solid ${i?'transparent':'#8a7a66'};background:#${c.toString(16).padStart(6,'0')}"></button>`).join('')}</div>
    <div class="row"><button type="button" id="letNo">그만둘래</button><button type="button" class="go" id="xwGo">트리에 걸기</button></div>`;
   letEl.style.display='flex';const tx=$('xwTx');setTimeout(()=>tx.focus(),60);
@@ -4465,9 +4473,10 @@ function xwWrite(){const ex=v=>String(v).replace(/[&<>"']/g,q=>({'&':'&amp;','<'
     {const p=xmas.g.position,rt=V(Math.cos(yaw),0,-Math.sin(yaw));hero.task=null;hero.dest=null;hero.g.position.copy(V(p.x,0,p.z).add(rt.multiplyScalar(1.7)).add(f0.clone().multiplyScalar(0.7)));hero.faceAt=V(p.x,0,p.z);pitch=0.32;dist=8.5;xwCam.p=V(p.x,1.3,p.z).add(rt.clone().multiplyScalar(0.3));xwCam.t=performance.now()+6000;}
     softChime&&softChime();hero.smileT=2.4;hero.say(pick(['걸었다','이루어지면 좋겠다','반짝반짝']),2.4);gcDay('소원 카드');};}
 function xwRead(n){const all=xwAll();if(!all.length)return;{const p=xmas.g.position;xwCam.p=V(p.x,1.3,p.z);xwCam.t=performance.now()+4000;}n=(n+all.length)%all.length;const w=all[n],ex=v=>String(v).replace(/[&<>"']/g,q=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[q]));
-  $('letPaper').innerHTML=`<h3>🎄 ${w.me?'내가 건 소원 카드':ex(w.from)+josa(w.from,'이','가')+' 건 카드'}</h3><div class="read" style="min-height:70px">${ex(w.t)}</div>
-   <div class="row">${all.length>1?'<button type="button" id="xwNext">다음 카드</button>':''}${w.me?'<button type="button" id="xwDel">떼기</button>':''}<button type="button" class="go" id="letOk">닫기</button></div>`;
+  $('letPaper').innerHTML=`<h3>🎄 ${w.me?'내가 건 소원 카드':w.other?ex(w.from)+'님이 건 카드':ex(w.from)+josa(w.from,'이','가')+' 건 카드'}</h3><div class="read" style="min-height:70px">${ex(w.t)}</div>
+   <div class="row">${all.length>1?'<button type="button" id="xwNext">다음 카드</button>':''}${w.me?'<button type="button" id="xwDel">떼기</button>':''}${w.other?'<button type="button" id="xwHide">안 보기</button>':''}<button type="button" class="go" id="letOk">닫기</button></div>`;
   letEl.style.display='flex';$('letOk').onclick=()=>{letEl.style.display='none';};if($('xwNext'))$('xwNext').onclick=()=>xwRead(n+1);
+  if($('xwHide'))$('xwHide').onclick=()=>{const o=xwoLoad();o.hide.push(w.from+'|'+w.t);xwoSave(o);letEl.style.display='none';xwBuild();toast('이 카드는 이제 안 보여요',2);};
   if($('xwDel'))$('xwDel').onclick=()=>{const s=xsLoad(),y=xwYear();if(s.wish&&s.wish[y]){s.wish[y].splice(w.i,1);xsSave(s);}letEl.style.display='none';xwBuild();};}
 function xwTap(w){const all=xwAll();const n=all.findIndex(q=>q.t===w.t&&(q.from||'')===(w.from||''));xwRead(n<0?0:n);}
 setTimeout(()=>{try{xwBuild();}catch(e){console.warn(e);}},1500);
