@@ -1745,7 +1745,7 @@ function knockCottage(k){const c=k.c;if(visit.on||indoor)return;const st=k.door.
   if(c.inHouse&&!c.inBed){setTimeout(()=>{if(visit.on||indoor||hero.area!=='out')return;// 집에 있으면 문 열고 들여보내 줘요
       c.smileT=2;talking=c;talkUI(c.name,pick(['누구세요? 아, 왔구나! 들어와','왔구나! 들어와 들어와','오, 반가워! 어서 들어와']),[]);
       setTimeout(()=>{if(talking===c)closeTalk(true);talking=null;visitHouse(c);},1400);},900);}
-  else setTimeout(()=>{toast(c.inBed?`${c.name}${josa(c.name,'이','')} 자고 있나 봐요. 조용히 다음에 와요`:`${c.name}${josa(c.name,'은','는')} 지금 집에 없나 봐요`,2.6);},900);}});}
+  else setTimeout(()=>{toast(c.inBed?`${c.name}${josa(c.name,'이','')} 자고 있나 봐요. 조용히 다음에 와요`:(festOpen()&&(c._outing==='fest'||c._outing==='fest-going'||c.area==='town'))?`${c.name}${josa(c.name,'은','는')} 축제 즐기러 모두의 마을에 갔나 봐요`:`${c.name}${josa(c.name,'은','는')} 지금 집에 없나 봐요`,2.8);},900);}});}
 // 모두의 마을 안내 주민 (마을에만 살아요)
 // ── 마을을 한 번 더 넓게(다른 사람들과 같이 놀아도 답답하지 않게): 광장 바깥의 모든 것을 1.3배 바깥으로 ──
 {const K=1.3,inZ=(x,z)=>{const r=Math.hypot(x-TX,z-TZ);return r>4.6&&r<32;},mv=v=>{if(v&&inZ(v.x,v.z)){v.x=TX+(v.x-TX)*K;v.z=TZ+(v.z-TZ)*K;}};
@@ -5267,6 +5267,15 @@ function campAct(c){try{const taken=new Set(critters.filter(q=>q!==c&&q._campSea
   if(free.length&&Math.random()<0.6){const si=pick(free);c._campSeat=si;campSit(c,si,rand(35,70),()=>{if(camp.fire&&Math.random()<0.5)c.say(pick(['불멍 최고','따뜻하다~','타닥타닥 소리 좋아']),2.4);});return;}
   const p=pushOut(V(CPX+rand(-6,6),0,CPZ+rand(1,9)),0.6,'camp');doAt(c,p.x,p.z,'stand',rand(4,9),{face:V(CPX,0,CPZ)});}catch(e){c.task={phase:'do',t:5,age:0};}}
 // 축제 시간(밤 8~10시)엔 주민들이 동네를 떠나 모두의 마을 축제에 가 있어요. 끝나면 하나둘 돌아와요.
+// 축제 중 알림: 모두의 마을 밖에 있을 때 위쪽에 작게 떠 있고, 누르면 축제로 가요
+const festChip=(()=>{const b=document.createElement('button');b.type='button';b.id='festChip';b.style.cssText='position:fixed;right:14px;top:calc(env(safe-area-inset-top,0px) + 70px);z-index:6;display:none;align-items:center;gap:6px;padding:7px 13px;border-radius:999px;border:1px solid rgba(255,255,255,.7);background:rgba(255,246,232,.92);box-shadow:0 4px 14px rgba(60,60,110,.18);font:600 14px/1.2 inherit;color:#7a4e2c;-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)';
+  b.addEventListener('pointerdown',e=>e.stopPropagation());b.onclick=()=>{if(inTown&&!indoor)return;(save.settings.mapMode||'walk')==='walk'?autoGo('town'):warp('town');};document.body.appendChild(b);return b;})();
+function festChipTick(){try{const on=festOpen()&&!(inTown&&!indoor)&&!craft.on&&!talking&&$('teaUI').classList.contains('hide')&&!document.querySelector('.card:not(.hide)');
+  festChip.style.display=on?'flex':'none';if(on){const t='🎪 지금 축제 중 · 밤 10시까지';if(festChip.textContent!==t)festChip.textContent=t;}
+  // 8시가 되는 순간 어디에 있든 한 번 알려 줘요
+  if(festOpen()&&festChipTick.day!==festDay()){festChipTick.day=festDay();if(festPeople.toldDay===festDay()){}else if(!(inTown&&!indoor))toast('🎪 모두의 마을에서 축제가 열렸어요 (밤 10시까지)',3.2);}
+  else if(!festOpen()){const m=festMin();if(m>=FEST_AT-5&&m<FEST_AT&&festChipTick.soon!==festDay()&&!(inTown&&!indoor)){festChipTick.soon=festDay();toast('🎪 5분 뒤 밤 8시, 모두의 마을에서 축제가 열려요',3);}}}catch(e){}}
+setInterval(festChipTick,2000);
 function festPeople(){const fo=festOpen(),first=!festPeople.done;festPeople.done=true;const heroOut=hero.area==='out'&&!indoor;
   const busy=r=>r.isPeer||r===listener||r.isGuide||r.isChef||talking===r||(visit.on&&visit.c===r)||r.hop||r.coming||r._fOrig||r._pOrig||(party.on&&party.guests.includes(r));
   if(fo){let walked=0;
@@ -5460,7 +5469,7 @@ const GC_CODE='burnoutvillage';
 function gcEvent(name){try{if(window.goatcounter&&window.goatcounter.count)window.goatcounter.count({path:'놀이/'+name,title:name,event:true});}catch(e){}}
 const gcOnce=new Set();function gcDay(name){const k=name+dKey();if(gcOnce.has(k))return;gcOnce.add(k);gcEvent(name);}
 if(/github\.io$/.test(location.hostname)){const sc=document.createElement('script');sc.async=true;sc.src='https://gc.zgo.at/count.js';sc.dataset.goatcounter=`https://${GC_CODE}.goatcounter.com/count`;document.head.appendChild(sc);}
-const BUILD='20261209204424';
+const BUILD='20261209205955';
 // 새 버전이 올라오면 알려 주기 (홈 화면 앱이 예전 화면을 붙잡고 있을 때를 위해)
 (function(){if(location.hostname.indexOf('github.io')<0)return;let shown=false;const chk=()=>{if(shown||document.hidden)return;fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{const m=t.match(/const BUILD='([^']+)'/);if(m&&m[1]!==BUILD&&!shown){shown=true;const b=document.createElement('button');b.type='button';b.textContent='마을이 새로워졌어요 · 눌러서 새로고침';b.style.cssText='position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom,0px) + 18px);z-index:90;border:0;border-radius:22px;padding:12px 20px;background:#fffaf2;color:#6a5a4a;box-shadow:0 6px 18px rgba(60,50,80,.22);font:16px Gowun Dodum,Noto Sans KR,Apple SD Gothic Neo,system-ui,sans-serif';b.onclick=()=>{try{persist();}catch(e){}location.reload();};b.addEventListener('pointerdown',e=>e.stopPropagation());document.body.appendChild(b);}}).catch(()=>{});};
   setTimeout(chk,20000);setInterval(chk,5*60000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)setTimeout(chk,1500);});})();
