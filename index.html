@@ -3276,7 +3276,9 @@ function festLeftTxt(){const m=festLeft(),h=Math.floor(m/60),r=m%60;return h?(r?
 function festKst(){return new Date(Date.now()+9*3600e3);}
 function festMin(){const d=festKst();return d.getUTCHours()*60+d.getUTCMinutes()+d.getUTCSeconds()/60;}
 function festDay(){return festKst().toISOString().slice(0,10);}
-function festOpen(){const m=festMin();return m>=FEST_AT&&m<FEST_AT+FEST_LEN;}
+// 점검용: 주소 끝에 ?fest=on 을 붙이면 그 화면에서만 축제가 계속 열려 있어요 (다른 사람 화면엔 영향 없음)
+const FEST_FORCE=(()=>{try{return /[?&]fest=on\b/.test(location.search);}catch(e){return false;}})();
+function festOpen(){if(FEST_FORCE)return true;const m=festMin();return m>=FEST_AT&&m<FEST_AT+FEST_LEN;}
 function festLeft(){return Math.max(0,Math.ceil(FEST_AT+FEST_LEN-festMin()));}
 // 푸드트럭 거리: 광장을 바라보며 나란히 한 줄로 설 자리 찾기 (무대와는 떨어져서)
 function truckRow(stP){const A=AREAS.town,OFF=[-5.1,-1.7,1.7,5.1];let best=null,bs=-1;
@@ -3314,7 +3316,7 @@ function tableTap(T0){const fr=T0.stools.filter(st=>stoolFree(st,hero));if(!fr.l
   if(hero.seat)leaveSeat(hero,()=>sitStool(hero,st,99999,{sat:()=>hero.say(pick(['파라솔 아래 좋다','잠깐 앉아서 구경해야지']),2)}));else sitStool(hero,st,99999,{sat:()=>hero.say(pick(['파라솔 아래 좋다','잠깐 앉아서 구경해야지']),2)});}
 function startFest(auto){if(fest.on)return;if(inTown)gcDay('밤 8시 축제');const sp=festSpots(5,3.4);if(sp.length<5){toast('축제를 열 자리가 부족해요',2);return;}const A=AREAS.town;fest.on=true;const g=new T.Group();scene.add(g);fest.g=g;
   // 무대: 가장 넓은 자리, 광장 쪽을 바라봄
-  const st=makeStage();st.position.copy(sp[0]);st.rotation.y=Math.atan2(A.x-sp[0].x,A.z-sp[0].z);g.add(st);fest.stage=st;st.updateMatrixWorld(true);fest.obst=[-1.4,0,1.4].map(x=>{const w=st.localToWorld(V(x,0,-1.1));return{x:w.x,z:w.z,r:0.75};});
+  const st=makeStage();st.position.copy(sp[0]);st.rotation.y=Math.atan2(A.x-sp[0].x,A.z-sp[0].z);g.add(st);fest.stage=st;st.updateMatrixWorld(true);fest.obst=[-1.4,0,1.4].map(x=>{const w=st.localToWorld(V(x,0,-1.1));return{x:w.x,z:w.z,r:0.75};});[-1.6,1.6].forEach(x=>{const w=st.localToWorld(V(x,0,-2.6));fest.obst.push({x:w.x,z:w.z,r:1.7});});
   const row=truckRow(sp[0]);fest.row=row;
   fest.trucks=[];for(let i=0;i<4;i++){const d=TRUCKS[i],t=makeTruck(d);const P=row?row.pts[i]:sp[i+1];t.position.copy(P);t.rotation.y=row?Math.atan2(-row.u.x,-row.u.z):Math.atan2(A.x-P.x,A.z-P.z);g.add(t);fest.trucks.push({g:t,d});if(row){[-0.75,0.75].forEach(o=>fest.obst.push({x:P.x+row.tt.x*o,z:P.z+row.tt.z*o,r:1.0}));}else fest.obst.push({x:P.x,z:P.z,r:1.3});
     t.traverse(o=>{if(o.isMesh){o.userData.kind='truck';o.userData.ref=fest.trucks[i];interact.push(o);}});}
@@ -3336,7 +3338,7 @@ function startFest(auto){if(fest.on)return;if(inTown)gcDay('밤 8시 축제');co
 function festGather(){const pool=critters.filter(q=>q!==hero&&!q.isPeer&&q!==listener&&q!==florist&&!(party.on&&party.guests.includes(q)));
   pool.forEach((q,i)=>{setTimeout(()=>{if(!fest.on)return;if(q.area!=='town'||q.inHouse){q.task=null;q.dest=null;q.path=null;q.inHouse=false;q.inBed=false;q.inSpring=false;q.onPier=false;q.seat=null;q.g.visible=true;q._fOrig=q._fOrig||{area:q.area,pos:q.g.position.clone()};q.area='town';const e=V(AREAS.town.x+rand(-8,8),0,AREAS.town.z+rand(-8,8));pushOut(e,0.6,'town');q.g.position.copy(e);}
       festWander(q);},400+i*500);});}
-function festWander(q){if(!fest.on||q._busking||q._watchWith)return;if(HST.promise&&!HST.promise.met&&HST.promise.id===q.id){setTimeout(promiseTick,600);return;}const r=Math.random();
+function festWander(q){if(!fest.on||q._busking||q._watchWith||q._withHero)return;if(HST.promise&&!HST.promise.met&&HST.promise.id===q.id){setTimeout(promiseTick,600);return;}const r=Math.random();
   if(r<0.22&&(fest.tables||[]).length){const ft=freeStools(q.g.position,1)[0];if(ft&&ft.fr.length>=2){const st=pick(ft.fr);sitStool(q,st,rand(9,14),{sat:()=>{q.pose='eat';q.eatKind='eat';setTimeout(()=>{if(q.seat&&q.seat.b===st)q.pose='sit';},3000);},after:()=>setTimeout(()=>{if(fest.on&&q.area==='town'&&!q.task)festWander(q);},600),fail:()=>setTimeout(()=>festWander(q),900)});return;}}if(r<0.45&&fest.trucks.length){const t=pick(fest.trucks),p=t.g.localToWorld(V(-0.15,0,1.6));pushOut(p,0.5,'town');doAt(q,p.x+rand(-0.5,0.5),p.z,'stand',rand(3,6),{face:t.g.position.clone(),end:()=>{q.say(t.d.n+' 하나 주세요!',1.4);// 주문하고 받아서 그 자리에서 냠냠 (자세가 바로 풀리지 않게 먹는 동안 할 일로 잡아 둬요)
       q.task={phase:'do',t:1.2,age:0,end:()=>{q.pose='eat';q.eatKind='eat';q.faceAt=t.g.position.clone();q.task={phase:'do',t:3.2,age:0,end:()=>{q.pose='stand';festWander(q);}};q.say(pick(t.d.food),2);}};q.pose='stand';q.faceAt=t.g.position.clone();}});}
   else{const st=fest.stage,p=st.localToWorld(V(rand(-2,2),0,rand(3,4.5)));pushOut(p,0.5,'town');doAt(q,p.x,p.z,'stand',rand(8,14),{face:st.position.clone(),end:()=>festWander(q)});}}
@@ -3357,7 +3359,7 @@ function singNote(t0,m,len){sfx((ac,t)=>{const tt=t+Math.max(0,t0);const o=ac.cr
 // 박수: 마을에 있을 때만 (가게·공방 안이나 다른 곳에선 안 들려요). 여러 명이 겹쳐 치는 낮고 넓은 소리로 (물방울처럼 '톡톡' 들리지 않게)
 function applause(){if(hero.area!=='town'||indoor||!inTown)return;for(let i=0;i<34;i++)setTimeout(()=>{if(hero.area!=='town'||indoor)return;sfx((ac,t)=>{nz(t,0.075,rand(700,1200),0.45,rand(0.006,0.011));nz(t+0.004,0.06,rand(1600,2200),0.5,rand(0.002,0.004));});},i*75+rand(0,90));}
 function watchShow(){const st=fest.stage;if(fest.show){endShow();return;}buskEnd(false);fest.busk=null;
-  const perf=critters.filter(q=>q.area==='town'&&q!==hero&&!q.isPeer&&q!==listener&&!q._watchWith).slice(0,3);if(!perf.length){toast('무대에 오를 친구가 없어요',2);return;}fest.dancers=perf;
+  const perf=critters.filter(q=>q.area==='town'&&q!==hero&&!q.isPeer&&q!==listener&&!q._watchWith&&!q._withHero).slice(0,3);if(!perf.length){toast('무대에 오를 친구가 없어요',2);return;}fest.dancers=perf;
   perf.forEach((q,i)=>{const p=st.localToWorld(V(-1.2+i*1.2,0,0.1));q.task=null;q.dest=null;q.path=null;q.hop=null;q.seat=null;q.g.position.set(p.x,0,p.z);doAt(q,p.x,p.z,'stand',99999,{face:st.localToWorld(V(-1.2+i*1.2,0,5))});q._onStage=true;q._home=p.clone();});
   fest.show={t:0,ph:''};const bt=0.34;let tt=0;for(let r=0;r<3;r++)SONG.forEach(([m,d])=>{const at=tt;setTimeout(()=>{if(!fest.show)return;softNote(midiF(m),0,0.016);if(m%2===0)softNote(midiF(m-12),0,0.009);},at*1000);tt+=d*bt;});
   // 열창 구간 멜로디 (14초부터)
@@ -3383,7 +3385,7 @@ function cheerPerformer(c){const now=performance.now();if(c._cheerAt&&now-c._che
 function buskEnd(soft){const B=fest.busk;if(!B)return;fest.busk=null;const q=B.q;q._onStage=false;q.g.position.y=0;q.g.rotation.x=0;if(q._uke){q.body.remove(q._uke);q._uke=null;}
   if(soft){q.say(pick(['들어 줘서 고마워요~','감사합니다!','다음에 또 불러 줄게요']),2);const n=critters.filter(c=>c.area==='town'&&c!==q&&c!==hero&&!c._onStage).slice(0,3);n.forEach((c,i)=>setTimeout(()=>c.say(pick(['짝짝짝!','최고야~','앵콜!']),1.6),300+i*250));try{applause();}catch(e){}}
   q._busking=false;q.task=null;setTimeout(()=>{if(fest.on)festWander(q);},1200);fest.buskCd=rand(6,10);}
-function buskStart(){const st=fest.stage;if(!st)return;const pool=critters.filter(q=>q.area==='town'&&q!==hero&&!q.isPeer&&q!==listener&&q!==florist&&!q.isGuide&&q.g.visible&&!q.seat&&!q.inSpring&&!q._onStage&&!(party.on&&party.guests.includes(q))&&q!==fest.lastBusk);
+function buskStart(){const st=fest.stage;if(!st)return;const pool=critters.filter(q=>q.area==='town'&&q!==hero&&!q.isPeer&&q!==listener&&q!==florist&&!q.isGuide&&q.g.visible&&!q.seat&&!q.inSpring&&!q._onStage&&!q._withHero&&!q._watchWith&&!(party.on&&party.guests.includes(q))&&q!==fest.lastBusk);
   if(!pool.length){fest.buskCd=8;return;}const rp=pool.filter(q=>residents.includes(q));const q=pick(rp.length?rp:pool);fest.lastBusk=q;const p=st.localToWorld(V(0,0,0.15)),f=st.localToWorld(V(0,0,6));
   const up=st.localToWorld(V(0.9,0,1.8));pushOut(up,0.4,'town');
   q._busking=true;const goUp=()=>{if(!fest.on||fest.show||q._onStage)return;q.hop=null;q.seat=null;q.task={phase:'do',t:99999,age:0};q.dest=null;q.path=null;q.g.position.set(p.x,0,p.z);q.faceAt=f.clone();q._onStage=true;q._home=p.clone();
@@ -3624,22 +3626,26 @@ function eventTalk(c){const ctx=evCtx(c);talking=c;idle=0;if(auto)setAuto(false)
   if(c.isGuide&&ctx!=='camp')opts.push({t:'마을 안내 듣기',f:()=>{closeTalk();guideTalk();}});
   opts.push(bye);talkUI(c.name,line,opts);}
 function goEat(c,tr){const L=tr.g.localToWorld(V(-0.75,0,1.75)),R=tr.g.localToWorld(V(0.55,0,1.75));pushOut(L,0.45,'town');pushOut(R,0.45,'town');c._evPrev=null;frAdd(c,3);
-  // 둘 다 트럭 앞에 오면 같이 주문하고, 비어 있는 파라솔 테이블에 마주 앉아 같이 먹어요 (자리가 없으면 트럭 앞에서 서서)
-  const S={c:false,h:false,on:false};const face=tr.g.position.clone();c._withHero=true;setTimeout(()=>{c._withHero=false;},60000);
-  const eatHere=()=>{[c,hero].filter(q=>q!==c||S.c).forEach(q=>{q.pose='eat';q.eatKind='eat';q.smileT=2.4;if(q.task)q.task.t=4.8;q.faceAt=face.clone();});
-    c.say(pick(tr.d.food),2.2);setTimeout(()=>{if(hero.pose==='eat')hero.say('같이 먹으니까 더 맛있다!',2.4);softChime();},1500);setTimeout(()=>{if(c.area==='town')c.say(pick(['맛있었다! 같이 먹어서 좋았어','헤헤 배부르다']),2.2);},5000);};
+  // 같이 트럭에 가서 주문 → 비어 있는 파라솔 테이블이 있으면 마주 앉아서, 없거나 앉기 어려우면 그 자리에서 나란히 서서. 어느 쪽이든 둘이 꼭 같이 먹어요
+  const S={c:false,h:false,on:false,done:false},face=tr.g.position.clone();c._withHero=true;
+  const release=()=>{c._withHero=false;};setTimeout(release,60000);
+  const lines=()=>{c.say(pick(tr.d.food),2.2);setTimeout(()=>{hero.say('같이 먹으니까 더 맛있다!',2.4);softChime();},1600);setTimeout(()=>{if(c.area==='town')c.say(pick(['맛있었다! 같이 먹어서 좋았어','헤헤 배부르다']),2.4);},5000);};
+  const eatStanding=()=>{if(S.done)return;S.done=true;[c,hero].forEach(q=>{if(q.seat)return;q.dest=null;q.path=null;q.pose='eat';q.eatKind='eat';q.smileT=2.4;q.faceAt=face.clone();q.task={phase:'do',t:4.8,age:0,end:()=>{q.pose='stand';if(q===c){release();setTimeout(()=>{if(fest.on&&c.area==='town'&&!c.task)festWander(c);},1200);}}};});lines();};
   const together=()=>{if(S.on)return;S.on=true;hero.say(`${tr.d.n} 두 개 주세요!`,1.6);
-    setTimeout(()=>{const ft=S.c?freeStools(face,2)[0]:null;if(!ft){eatHere();return;}
-      const [s1,s2]=ft.fr.sort((a,b)=>Math.hypot(a.x-hero.g.position.x,a.z-hero.g.position.z)-Math.hypot(b.x-hero.g.position.x,b.z-hero.g.position.z));let sat=0;
-      const both=()=>{if(++sat<2)return;[c,hero].forEach(q=>{q.pose='eat';q.eatKind='eat';q.smileT=2.4;});c.say(pick(tr.d.food),2.2);
-        setTimeout(()=>{if(hero.seat&&hero.seat.b===s1)hero.say('같이 먹으니까 더 맛있다!',2.4);softChime();},1600);
-        setTimeout(()=>{[c,hero].forEach(q=>{if(q.seat&&q.pose==='eat')q.pose='sit';});if(c.seat&&c.seat.b===s2)c.say(pick(['맛있었다! 같이 먹어서 좋았어','헤헤 배부르다','파라솔 아래서 먹으니까 더 좋다']),2.4);},5200);};
-      sitStool(hero,s1,99999,{sat:both});sitStool(c,s2,14,{sat:both,after:()=>{c._withHero=false;setTimeout(()=>{if(fest.on&&c.area==='town')festWander(c);},800);}});
-      setTimeout(()=>{if(sat<2&&sat>=0){sat=-9;}},12000);},1300);};
-  doAt(c,R.x,R.z,'stand',30,{face,patient:true,start:()=>{S.c=true;if(S.h)together();},end:()=>{if(!c.seat){c.pose='stand';c._withHero=false;setTimeout(()=>{if(fest.on&&c.area==='town'&&!c.task)festWander(c);},1600);}}});
-  doAt(hero,L.x,L.z,'stand',30,{face,start:()=>{S.h=true;if(S.c)together();},end:()=>{if(!hero.seat)hero.pose='stand';}});
-  // 혹시 한쪽이 길이 막혀 못 오면 너무 오래 기다리지 않게
-  const chk=setInterval(()=>{if(S.on){clearInterval(chk);return;}if(!S.h&&!S.c&&!(hero.task&&hero.task.phase)){clearInterval(chk);c._withHero=false;return;}if(S.h&&performance.now()-(S.ht||(S.ht=performance.now()))>6000){clearInterval(chk);together();}},500);setTimeout(()=>clearInterval(chk),40000);}
+    setTimeout(()=>{const ft=freeStools(face,2)[0];if(!ft||ft.d>14){eatStanding();return;}
+      const [s1,s2]=ft.fr.sort((a,b)=>Math.hypot(a.x-hero.g.position.x,a.z-hero.g.position.z)-Math.hypot(b.x-hero.g.position.x,b.z-hero.g.position.z));c._stoolWant=s2;hero._stoolWant=s1;let sat=0;
+      const both=()=>{if(++sat<2||S.done)return;S.done=true;[c,hero].forEach(q=>{q.pose='eat';q.eatKind='eat';q.smileT=2.4;});lines();
+        setTimeout(()=>{[c,hero].forEach(q=>{if(q.seat&&q.pose==='eat')q.pose='sit';});},5200);};
+      const bail=()=>{if(S.done)return;// 자리에 못 앉으면: 앉은 사람은 일어나서, 둘이 서서 같이
+        [c,hero].forEach(q=>{q._stoolWant=null;});const go=()=>{const p=hero.g.position.clone().add(V(0.9,0,0.3));pushOut(p,0.45,'town');c.g.position.x+=0;doAt(c,p.x,p.z,'stand',8,{face:hero.g.position.clone(),patient:true,start:()=>{eatStanding();}});};
+        if(c.seat)leaveSeat(c,go);else go();setTimeout(()=>{if(!S.done)eatStanding();},9000);};
+      sitStool(hero,s1,99999,{sat:both,fail:bail});sitStool(c,s2,16,{sat:both,fail:bail,after:()=>{release();setTimeout(()=>{if(fest.on&&c.area==='town'&&!c.task)festWander(c);},800);}});
+      setTimeout(()=>{if(!S.done)bail();},16000);},1300);};
+  doAt(c,R.x,R.z,'stand',40,{face,patient:true,start:()=>{S.c=true;if(S.h)together();}});
+  doAt(hero,L.x,L.z,'stand',40,{face,patient:true,start:()=>{S.h=true;if(S.c)together();}});
+  // 한쪽이 먼저 와서 너무 오래 기다리면, 친구를 옆으로 불러서 같이 주문
+  const chk=setInterval(()=>{if(S.on){clearInterval(chk);return;}if(!c._withHero){clearInterval(chk);return;}
+    if((S.h||S.c)&&performance.now()-(S.wt||(S.wt=performance.now()))>7000){clearInterval(chk);if(!S.c){const p=R.clone();c.g.position.x=p.x;c.g.position.z=p.z;c.dest=null;c.path=null;S.c=true;c.task={phase:'do',t:40,age:0};c.pose='stand';c.faceAt=face.clone();}together();}},500);setTimeout(()=>clearInterval(chk),45000);}
 
 // ───── 🗺 바로 가기: 지도에서 누르면 그곳으로 바로 이동 (걷는 동선 피로 줄이기) ─────
 const WARPS=[['home','🏡','나의 동네'],['house','🛋','우리 집'],['garden','🌷','마음 정원'],['town','⛲','모두의 마을'],['shop','💐','꽃집'],['work','🫧','공방'],['cook','🎂','요리교실'],['mind','🌿','마음 쉼터'],['spring','♨️','온천'],['pier','🎣','낚시터'],['camp','🏕','캠핑장']];
@@ -5502,7 +5508,7 @@ const GC_CODE='burnoutvillage';
 function gcEvent(name){try{if(window.goatcounter&&window.goatcounter.count)window.goatcounter.count({path:'놀이/'+name,title:name,event:true});}catch(e){}}
 const gcOnce=new Set();function gcDay(name){const k=name+dKey();if(gcOnce.has(k))return;gcOnce.add(k);gcEvent(name);}
 if(/github\.io$/.test(location.hostname)){const sc=document.createElement('script');sc.async=true;sc.src='https://gc.zgo.at/count.js';sc.dataset.goatcounter=`https://${GC_CODE}.goatcounter.com/count`;document.head.appendChild(sc);}
-const BUILD='20261209213721';
+const BUILD='20261209220555';
 // 새 버전이 올라오면 알려 주기 (홈 화면 앱이 예전 화면을 붙잡고 있을 때를 위해)
 (function(){if(location.hostname.indexOf('github.io')<0)return;let shown=false;const chk=()=>{if(shown||document.hidden)return;fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{const m=t.match(/const BUILD='([^']+)'/);if(m&&m[1]!==BUILD&&!shown){shown=true;const b=document.createElement('button');b.type='button';b.textContent='마을이 새로워졌어요 · 눌러서 새로고침';b.style.cssText='position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom,0px) + 18px);z-index:90;border:0;border-radius:22px;padding:12px 20px;background:#fffaf2;color:#6a5a4a;box-shadow:0 6px 18px rgba(60,50,80,.22);font:16px Gowun Dodum,Noto Sans KR,Apple SD Gothic Neo,system-ui,sans-serif';b.onclick=()=>{try{persist();}catch(e){}location.reload();};b.addEventListener('pointerdown',e=>e.stopPropagation());document.body.appendChild(b);}}).catch(()=>{});};
   setTimeout(chk,20000);setInterval(chk,5*60000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)setTimeout(chk,1500);});})();
