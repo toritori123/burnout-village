@@ -1932,11 +1932,12 @@ function chooseTask(c,tp=false){
   if(c.area==='shop'){add(3,()=>{const b=pick(SB),bp=b.g.getWorldPosition(V()),d=V(bp.x-SX,0,bp.z-SZ).normalize();doAt(c,bp.x-d.x*0.95*RS,bp.z-d.z*0.95*RS,'sniff',3,{face:bp,line:'킁킁 향기 좋다',start:()=>{b.sw.v+=2;}});});
     add(1.5,()=>doAt(c,SHOP.front.x,SHOP.front.z,'stand',4,{face:florist.g.position.clone(),start:()=>{florist.faceAt=c.g.position.clone();florist.smileT=1.4;florist.say(pick(['천천히 구경해요~','오늘은 살구색 꽃이 예뻐요','꽃 냄새 좋죠?']),2.4);}}));
     if(!tp)add(1.2,()=>doAt(c,SHOP.door.x,SHOP.door.z,'stand',0.3,{end:()=>{if(auto&&c.isHero)exitShop();}}));}
-  else
-  if(c.area==='town'){if(c.isHero&&!tp)add(2,()=>goFishing(true));add(2,ACT.tWander);add(2.5,ACT.soak);add(2,ACT.bowl);add(1.5,ACT.bench);add(1.5,ACT.fountain);add(1.5,ACT.sniff);
+  // 요리교실·공방·마음정원 안에서는 위에서 고른 것만 해요 (바깥 밤 동작인 '집 앞에서 낮잠' 같은 게 끼어들면 조리대 안에 들어가 자 버려요)
+  else if(c.area==='cook'||c.area==='work'||c.area==='mind'){}
+  else if(c.area==='town'){if(c.isHero&&!tp)add(2,()=>goFishing(true));add(2,ACT.tWander);add(2.5,ACT.soak);add(2,ACT.bowl);add(1.5,ACT.bench);add(1.5,ACT.fountain);add(1.5,ACT.sniff);
     if(c.isHero&&!tp)add(1,()=>doAt(c,TOWN.signHome.x,TOWN.signHome.z,'stand',0.4,{end:()=>{if(auto)goHome();}}));
     if(c.isHero&&!tp)add(1,()=>doAt(c,TOWN.shopDoorOut.x,TOWN.shopDoorOut.z,'stand',0.3,{end:()=>{if(auto&&c.isHero)enterShop();}}));
-    if(c.isHero&&!tp)add(0.7,()=>doAt(c,TOWN.cookDoorOut.x,TOWN.cookDoorOut.z,'stand',0.3,{end:()=>{if(auto&&c.isHero)enterCook();}}));}
+    if(c.isHero&&!tp&&!(fest.on&&chef.area!=='cook'))add(0.7,()=>doAt(c,TOWN.cookDoorOut.x,TOWN.cookDoorOut.z,'stand',0.3,{end:()=>{if(auto&&c.isHero)enterCook();}}));}
   else if(c.area==='in'){add(2,ACT.inWander);add(save.night?3:1,c2=>ACT.bed(c2));add(2,ACT.tea);add(1,ACT.window);}
   else if(save.night){
     if(c.isHero){add(2,ACT.pond);add(2,c2=>ACT.tree(c2,tp,true));add(1.5,ACT.sleepHome);add(1,ACT.stroll);}
@@ -5548,7 +5549,7 @@ const GC_CODE='burnoutvillage';
 function gcEvent(name){try{if(window.goatcounter&&window.goatcounter.count)window.goatcounter.count({path:'놀이/'+name,title:name,event:true});}catch(e){}}
 const gcOnce=new Set();function gcDay(name){const k=name+dKey();if(gcOnce.has(k))return;gcOnce.add(k);gcEvent(name);}
 if(/github\.io$/.test(location.hostname)){const sc=document.createElement('script');sc.async=true;sc.src='https://gc.zgo.at/count.js';sc.dataset.goatcounter=`https://${GC_CODE}.goatcounter.com/count`;document.head.appendChild(sc);}
-const BUILD='20261210005235';
+const BUILD='20261210005810';
 // 새 버전이 올라오면 알려 주기 (홈 화면 앱이 예전 화면을 붙잡고 있을 때를 위해)
 (function(){if(location.hostname.indexOf('github.io')<0)return;let shown=false;const chk=()=>{if(shown||document.hidden)return;fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{const m=t.match(/const BUILD='([^']+)'/);if(m&&m[1]!==BUILD&&!shown){shown=true;const b=document.createElement('button');b.type='button';b.textContent='마을이 새로워졌어요 · 눌러서 새로고침';b.style.cssText='position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom,0px) + 18px);z-index:90;border:0;border-radius:22px;padding:12px 20px;background:#fffaf2;color:#6a5a4a;box-shadow:0 6px 18px rgba(60,50,80,.22);font:16px Gowun Dodum,Noto Sans KR,Apple SD Gothic Neo,system-ui,sans-serif';b.onclick=()=>{try{persist();}catch(e){}location.reload();};b.addEventListener('pointerdown',e=>e.stopPropagation());document.body.appendChild(b);}}).catch(()=>{});};
   setTimeout(chk,20000);setInterval(chk,5*60000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)setTimeout(chk,1500);});})();
@@ -5819,7 +5820,7 @@ function enterWork(){if(indoor||!inTown)return;fadeDo(()=>{heroReset();
   hero.task=null;hero.dest=null;hero.path=null;hero.pose='stand';hero.area='work';hero.g.position.copy(WORK.door);hero.g.rotation.y=Math.PI;
   camFocus.copy(hero.g.position);camPos.copy(hero.g.position).add(camOffset());skyG.visible=false;scene.background=save.night?roomBG.night:roomBG.day;scene.fog.near=300;scene.fog.far=400;
   $('placeTag').hidden=true;$('outBtn').hidden=false;applyTime();
-  setTimeout(()=>{teacher.faceAt=hero.g.position.clone();teacher.smileT=1.6;teacher.say(pick(['어서 와요~ 뭐 만들어 볼래요?','오늘도 천천히 놀다 가요','손으로 만지작만지작 해 봐요']),2.8);},500);
+  if(teacher.area!=='work')setTimeout(()=>hero.say('선생님은 축제 구경 가셨나 봐',2.4),600);else setTimeout(()=>{teacher.faceAt=hero.g.position.clone();teacher.smileT=1.6;teacher.say(pick(['어서 와요~ 뭐 만들어 볼래요?','오늘도 천천히 놀다 가요','손으로 만지작만지작 해 봐요']),2.8);},500);
   if(!save.seenWork){save.seenWork=true;setTimeout(()=>hero.say('왼쪽은 슬라임, 오른쪽은 꽃꽂이 탁자래!',3.2),1900);}});}
 function exitWork(){if(!indoor||indoorKind!=='work')return;fadeDo(()=>{heroReset();
   indoor=false;indoorKind='house';hero.g.scale.setScalar(1);({yaw,pitch,dist}=outCam||{yaw:0,pitch:0.55,dist:17});
@@ -5831,7 +5832,7 @@ function enterCook(){if(indoor||!inTown)return;fadeDo(()=>{heroReset();
   hero.task=null;hero.dest=null;hero.path=null;hero.pose='stand';hero.area='cook';hero.g.position.copy(COOK.door);hero.g.rotation.y=Math.PI;
   camFocus.copy(hero.g.position);camPos.copy(hero.g.position).add(camOffset());skyG.visible=false;scene.background=save.night?roomBG.night:roomBG.day;scene.fog.near=300;scene.fog.far=400;
   $('placeTag').hidden=true;$('outBtn').hidden=false;applyTime();
-  setTimeout(()=>{chef.faceAt=hero.g.position.clone();chef.smileT=1.6;chef.say(pick(['어서 와요! 오늘은 레터링 케이크 만들어 볼까요?','앞치마 하고~ 손 씻고!','달콤한 거 만들러 왔구나']),3);},500);
+  if(chef.area!=='cook')setTimeout(()=>hero.say('선생님은 축제 구경 가셨나 봐',2.4),600);else setTimeout(()=>{chef.faceAt=hero.g.position.clone();chef.smileT=1.6;chef.say(pick(['어서 와요! 오늘은 레터링 케이크 만들어 볼까요?','앞치마 하고~ 손 씻고!','달콤한 거 만들러 왔구나']),3);},500);
   if(!save.seenCook){save.seenCook=true;setTimeout(()=>hero.say('가운데 작업대에서 케이크를 만들 수 있대!',3),2000);}});}
 function exitCook(){if(!indoor||indoorKind!=='cook')return;fadeDo(()=>{heroReset();
   indoor=false;indoorKind='house';hero.g.scale.setScalar(1);({yaw,pitch,dist}=outCam||{yaw:0,pitch:0.55,dist:17});
