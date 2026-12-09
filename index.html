@@ -1757,8 +1757,13 @@ function knockCottage(k){const c=k.c;if(visit.on||indoor)return;const st=k.door.
  if(TOWN.lake&&TOWN.lake.c)mv(TOWN.lake.c);if(TOWN.pier){mv(TOWN.pier.P0);mv(TOWN.pier.P1);}
  {const bo=TOWN.booth;bo.updateMatrixWorld(true);TOWN.boothFront=bo.localToWorld(V(0,0,1.45));TOWN.boothFront.y=0;TOWN.boothIn=bo.localToWorld(V(0,0,0.1));TOWN.boothIn.y=0;}
  AREAS.town.r=25;}
+// ── 동네 구역 정리: 공방을 꽃집·요리교실·마음정원이 모인 가게 골목으로 옮겨요 (혼자 반대편에 떨어져 있지 않게) ──
+{const ws=TOWN.wsG,old=ws.getWorldPosition(V()),nx=-6.5,nz=-13;const oi=TOWN_OBST.findIndex(o=>Math.abs(o.r-1.8)<0.01&&Math.hypot(o.x-old.x,o.z-old.z)<0.5);
+ ws.position.set(nx,0,nz);ws.rotation.y=Math.atan2(-nx,-nz);ws.updateWorldMatrix(true,false);const nw=ws.getWorldPosition(V());if(oi>=0){TOWN_OBST[oi].x=nw.x;TOWN_OBST[oi].z=nw.z;}
+ // 새 자리에 피어 있던 꽃은 원래 공방 자리로 옮겨 심어요
+ for(const f of FLOWERS)if(f.area==='town'){const p=f.g.position;if(Math.hypot(p.x-nw.x,p.z-nw.z)<3.2){p.x=old.x+(p.x-nw.x);p.z=old.z+(p.z-nw.z);}}}
 // 온천 뒤 대나무 담장과 바위 사이 틈으로 친구들이 지나다니지 않게, 담장까지 한 덩어리로 막아요 (작은 원 여러 개면 그 사이로 길을 찾아 들어가요)
-{const sp=TOWN.springWater.parent;sp.updateMatrixWorld(true);const S=TOWN.spring,w=sp.localToWorld(V(0,0,-1.6));for(let i=TOWN_OBST.length-1;i>=0;i--){const o=TOWN_OBST[i];if(Math.hypot(o.x-S.x,o.z-S.z)<0.3&&Math.abs(o.r-2.35*SPK)<0.01)TOWN_OBST.splice(i,1);}TOWN_OBST.push({x:w.x,z:w.z,r:3.95*SPK});}
+{const sp=TOWN.springWater.parent;sp.updateWorldMatrix(true,false);const S=TOWN.spring,w=sp.localToWorld(V(0,0,-1.6));for(let i=TOWN_OBST.length-1;i>=0;i--){const o=TOWN_OBST[i];if(Math.hypot(o.x-S.x,o.z-S.z)<0.3&&Math.abs(o.r-2.35*SPK)<0.01)TOWN_OBST.splice(i,1);}TOWN_OBST.push({x:w.x,z:w.z,r:3.95*SPK});}
 // ── 벤치 자리 다시 잡기: 분수를 바라보는 광장 가장자리(길과 건물 입구는 피해서) + 호숫가 경치 자리 ──
 {const benchKeys=new Set();for(const b of TOWN.benches)for(const o of[-1.15,0,1.15])benchKeys.add((b.x+Math.cos(b.ry)*o).toFixed(2)+','+(b.z-Math.sin(b.ry)*o).toFixed(2));
  for(let i=TOWN_OBST.length-1;i>=0;i--){const o=TOWN_OBST[i];if(o.r===0.62&&benchKeys.has(o.x.toFixed(2)+','+o.z.toFixed(2)))TOWN_OBST.splice(i,1);}
@@ -3300,7 +3305,7 @@ function stagePick(){const A=AREAS.town;let best=null,bs=-1e9;
 function truckRow(stP,audP){const A=AREAS.town,OFF=[-5.1,-1.7,1.7,5.1];let best=null,bs=-1;
   for(let r=6;r<=A.r-3;r+=0.5)for(let k=0;k<72;k++){const a=k/72*Math.PI*2,u=V(Math.cos(a),0,Math.sin(a)),c=V(A.x+u.x*r,0,A.z+u.z*r),tt=V(-u.z,0,u.x);let m=99;
     const pts=OFF.map(o=>c.clone().addScaledVector(tt,o));
-    for(const p of pts){if(Math.hypot(p.x-A.x,p.z-A.z)>A.r-2.4){m=-1;break;}for(const o of A.obst)m=Math.min(m,Math.hypot(o.x-p.x,o.z-p.z)-o.r-1.1);m=Math.min(m,Math.hypot(stP.x-p.x,stP.z-p.z)-4.6);if(audP)m=Math.min(m,Math.hypot(audP.x-p.x,audP.z-p.z)-6.2);if(TOWN.signHome)m=Math.min(m,Math.hypot(TOWN.signHome.x-p.x,TOWN.signHome.z-p.z)-6.5);
+    for(const p of pts){if(Math.hypot(p.x-A.x,p.z-A.z)>A.r-2.4){m=-1;break;}for(const o of A.obst)m=Math.min(m,Math.hypot(o.x-p.x,o.z-p.z)-o.r-1.1);m=Math.min(m,Math.hypot(stP.x-p.x,stP.z-p.z)-4.6);if(audP)m=Math.min(m,Math.hypot(audP.x-p.x,audP.z-p.z)-6.2);if(TOWN.signHome)m=Math.min(m,Math.hypot(TOWN.signHome.x-p.x,TOWN.signHome.z-p.z)-4.5);
       for(const [dd,cl] of[[0,0],[1.9,0.9],[3.6,1.0],[5.2,-0.2]]){const f=p.clone().addScaledVector(u,-dd);for(const o of A.obst)m=Math.min(m,Math.hypot(o.x-f.x,o.z-f.z)-o.r-cl);m=Math.min(m,festKeep(f)-1.5);}}
     if(m<0)continue;const sc=Math.min(m,1.6)-Math.abs(r-(A.r*0.62))*0.05;if(sc>bs){bs=sc;best={c,u,tt,pts};}}
   return best;}
@@ -3330,7 +3335,7 @@ function sitStool(c,st,dur,o={}){c._stoolWant=st;const fx=Math.sin(st.ry),fz=Mat
 function tableTap(T0){const fr=T0.stools.filter(st=>stoolFree(st,hero));if(!fr.length){toast('지금은 자리가 다 찼어요',1.6);return;}
   const st=fr.sort((a,b)=>Math.hypot(a.x-hero.g.position.x,a.z-hero.g.position.z)-Math.hypot(b.x-hero.g.position.x,b.z-hero.g.position.z))[0];
   if(hero.seat)leaveSeat(hero,()=>sitStool(hero,st,99999,{sat:()=>hero.say(pick(['파라솔 아래 좋다','잠깐 앉아서 구경해야지']),2)}));else sitStool(hero,st,99999,{sat:()=>hero.say(pick(['파라솔 아래 좋다','잠깐 앉아서 구경해야지']),2)});}
-function startFest(auto){if(fest.on)return;if(inTown)gcDay('밤 8시 축제');const sp=festSpots(5,3.4);if(sp.length<5){toast('축제를 열 자리가 부족해요',2);return;}const A=AREAS.town;fest.on=true;const g=new T.Group();scene.add(g);fest.g=g;
+function startFest(auto){if(fest.on)return;fest.tables=[];if(inTown)gcDay('밤 8시 축제');const sp=festSpots(5,3.4);if(sp.length<5){toast('축제를 열 자리가 부족해요',2);return;}const A=AREAS.town;fest.on=true;const g=new T.Group();scene.add(g);fest.g=g;
   // 무대: 가장 넓은 자리, 광장 쪽을 바라봄
   const SP=stagePick();if(SP)sp[0]=SP.P;const st=makeStage();st.position.copy(sp[0]);st.rotation.y=SP?SP.ry:Math.atan2(A.x-sp[0].x,A.z-sp[0].z);g.add(st);fest.stage=st;st.updateMatrixWorld(true);fest.obst=[-1.4,0,1.4].map(x=>{const w=st.localToWorld(V(x,0,-1.1));return{x:w.x,z:w.z,r:0.75};});[-1.6,1.6].forEach(x=>{const w=st.localToWorld(V(x,0,-2.6));fest.obst.push({x:w.x,z:w.z,r:1.7});});
   st.updateMatrixWorld(true);fest.audP=st.localToWorld(V(0,0,5));const row=truckRow(sp[0],fest.audP);fest.row=row;
@@ -3599,9 +3604,9 @@ function designTown(){try{scene.updateMatrixWorld(true);
   TOWN.paths=PATH;
   // 가로등: 길이 광장에 닿는 곳 양옆
   const poleM=clay(0xf0e4d4,0.06),capM=clay(0xb99a86,0.06),bulbM=new T.MeshBasicMaterial({color:0xfff0c8}),poleG=new T.CylinderGeometry(0.045,0.06,1.7,8),capG=new T.ConeGeometry(0.2,0.16,8),bulbG=new T.SphereGeometry(0.12,12,8);
-  TOWN.lamps=[];for(const a of paths)for(const s2 of[-1,1]){const aa=a+s2*0.17,x=TX+Math.sin(aa)*(RE+0.45),z=TZ+Math.cos(aa)*(RE+0.35);if(TOWN_OBST.some(o=>Math.hypot(o.x-x,o.z-z)<o.r+0.2))continue;
+  TOWN.lamps=[];for(const a of paths)for(const s2 of[-1,1]){const aa=a+s2*0.34,x=TX+Math.sin(aa)*(RE+0.6),z=TZ+Math.cos(aa)*(RE+0.6);if(TOWN_OBST.some(o=>Math.hypot(o.x-x,o.z-z)<o.r+0.2))continue;
     const g=new T.Group();g.position.set(x,0,z);scene.add(g);const p0=new T.Mesh(poleG,poleM);p0.position.y=0.85;g.add(p0);const b=new T.Mesh(bulbG,bulbM);b.position.y=1.78;g.add(b);const cp=new T.Mesh(capG,capM);cp.position.y=1.93;g.add(cp);
-    TOWN.lamps.push(b);TOWN_OBST.push({x,z,r:0.25});}
+    TOWN.lamps.push(b);TOWN_OBST.push({x,z,r:0.16});}
   // 광장 벤치: 길과 길 사이에 고르게, 분수를 바라보게
   const plaza=TOWN.benches.filter(b=>!b.lake&&!(TOWN.lake&&Math.hypot(b.x-TOWN.lake.c.x,b.z-TOWN.lake.c.z)<TOWN.lake.r+3.5));
   for(const b of plaza)for(let i=TOWN_OBST.length-1;i>=0;i--){const o=TOWN_OBST[i];if(o.r===0.62&&Math.hypot(o.x-b.x,o.z-b.z)<1.4)TOWN_OBST.splice(i,1);}
@@ -5553,7 +5558,7 @@ const GC_CODE='burnoutvillage';
 function gcEvent(name){try{if(window.goatcounter&&window.goatcounter.count)window.goatcounter.count({path:'놀이/'+name,title:name,event:true});}catch(e){}}
 const gcOnce=new Set();function gcDay(name){const k=name+dKey();if(gcOnce.has(k))return;gcOnce.add(k);gcEvent(name);}
 if(/github\.io$/.test(location.hostname)){const sc=document.createElement('script');sc.async=true;sc.src='https://gc.zgo.at/count.js';sc.dataset.goatcounter=`https://${GC_CODE}.goatcounter.com/count`;document.head.appendChild(sc);}
-const BUILD='20261210010950';
+const BUILD='20261210012020';
 // 새 버전이 올라오면 알려 주기 (홈 화면 앱이 예전 화면을 붙잡고 있을 때를 위해)
 (function(){if(location.hostname.indexOf('github.io')<0)return;let shown=false;const chk=()=>{if(shown||document.hidden)return;fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{const m=t.match(/const BUILD='([^']+)'/);if(m&&m[1]!==BUILD&&!shown){shown=true;const b=document.createElement('button');b.type='button';b.textContent='마을이 새로워졌어요 · 눌러서 새로고침';b.style.cssText='position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom,0px) + 18px);z-index:90;border:0;border-radius:22px;padding:12px 20px;background:#fffaf2;color:#6a5a4a;box-shadow:0 6px 18px rgba(60,50,80,.22);font:16px Gowun Dodum,Noto Sans KR,Apple SD Gothic Neo,system-ui,sans-serif';b.onclick=()=>{try{persist();}catch(e){}location.reload();};b.addEventListener('pointerdown',e=>e.stopPropagation());document.body.appendChild(b);}}).catch(()=>{});};
   setTimeout(chk,20000);setInterval(chk,5*60000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)setTimeout(chk,1500);});})();
