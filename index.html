@@ -3285,10 +3285,14 @@ function festOpen(){if(FEST_FORCE)return true;const m=festMin();return m>=FEST_A
 function festLeft(){return Math.max(0,Math.ceil(FEST_AT+FEST_LEN-festMin()));}
 // 푸드트럭 거리: 광장을 바라보며 나란히 한 줄로 설 자리 찾기 (무대와는 떨어져서)
 // 무대 자리: 무대 바닥 + 앞쪽 관객석(폭 6, 깊이 8)이 통째로 비어 있는 곳. 등은 마을 가장자리 쪽으로 붙여 뒤로 돌아 들어갈 틈이 없게
+// 축제 시설이 비켜 줘야 하는 곳: 호수·낚시 덱 입구(낚시하러 가는 길이 막히지 않게), 온천
+function festKeep(p){let m=99;if(TOWN.lake&&TOWN.lake.c)m=Math.min(m,Math.hypot(TOWN.lake.c.x-p.x,TOWN.lake.c.z-p.z)-TOWN.lake.r-5);if(TOWN.pier)for(const q of[TOWN.pier.P0,TOWN.pier.P1])m=Math.min(m,Math.hypot(q.x-p.x,q.z-p.z)-5);if(TOWN.spring)m=Math.min(m,Math.hypot(TOWN.spring.x-p.x,TOWN.spring.z-p.z)-7);if(TOWN.bowl)m=Math.min(m,Math.hypot(TOWN.bowl.x-p.x,TOWN.bowl.z-p.z)-5.5);
+  // 가게 문 앞도 비워 둬요
+  for(const k of['shopDoorOut','cookDoorOut','workDoorOut','mindDoorOut','campDoorOut']){const q=TOWN[k];if(q)m=Math.min(m,Math.hypot(q.x-p.x,q.z-p.z)-2.6);}return m;}
 function stagePick(){const A=AREAS.town;let best=null,bs=-1e9;
   for(let r=5;r<=A.r-3;r+=0.5)for(let k=0;k<72;k++){const a=k/72*Math.PI*2,P=V(A.x+Math.cos(a)*r,0,A.z+Math.sin(a)*r),ry=Math.atan2(A.x-P.x,A.z-P.z),cs=Math.cos(ry),sn=Math.sin(ry);
     const W=(lx,lz)=>V(P.x+lx*cs+lz*sn,0,P.z-lx*sn+lz*cs);let m=99;
-    const chk=(lx,lz,need)=>{const p=W(lx,lz);m=Math.min(m,A.r-0.8-Math.hypot(p.x-A.x,p.z-A.z)-need);for(const o of A.obst)m=Math.min(m,Math.hypot(o.x-p.x,o.z-p.z)-o.r-need);if(TOWN.signHome)m=Math.min(m,Math.hypot(TOWN.signHome.x-p.x,TOWN.signHome.z-p.z)-2.5-need);if(TOWN.spring)m=Math.min(m,Math.hypot(TOWN.spring.x-p.x,TOWN.spring.z-p.z)-7-need);};
+    const chk=(lx,lz,need)=>{const p=W(lx,lz);m=Math.min(m,A.r-0.8-Math.hypot(p.x-A.x,p.z-A.z)-need);for(const o of A.obst)m=Math.min(m,Math.hypot(o.x-p.x,o.z-p.z)-o.r-need);if(TOWN.signHome)m=Math.min(m,Math.hypot(TOWN.signHome.x-p.x,TOWN.signHome.z-p.z)-2.5-need);m=Math.min(m,festKeep(p)-need);};
     for(const lx of[-2.2,0,2.2])for(const lz of[-1.4,0,1.2])chk(lx,lz,0.3);
     for(const lx of[-3,-1.5,0,1.5,3])for(const lz of[2.6,4.4,6.2,8])chk(lx,lz,0.4);
     if(m<0)continue;const bk=W(0,-3.2),edge=Math.hypot(bk.x-A.x,bk.z-A.z)>A.r-1.6?1:0;const sc=Math.min(m,1.5)+edge+r*0.04;if(sc>bs){bs=sc;best={P,ry};}}
@@ -3297,7 +3301,7 @@ function truckRow(stP,audP){const A=AREAS.town,OFF=[-5.1,-1.7,1.7,5.1];let best=
   for(let r=6;r<=A.r-3;r+=0.5)for(let k=0;k<72;k++){const a=k/72*Math.PI*2,u=V(Math.cos(a),0,Math.sin(a)),c=V(A.x+u.x*r,0,A.z+u.z*r),tt=V(-u.z,0,u.x);let m=99;
     const pts=OFF.map(o=>c.clone().addScaledVector(tt,o));
     for(const p of pts){if(Math.hypot(p.x-A.x,p.z-A.z)>A.r-2.4){m=-1;break;}for(const o of A.obst)m=Math.min(m,Math.hypot(o.x-p.x,o.z-p.z)-o.r-1.1);m=Math.min(m,Math.hypot(stP.x-p.x,stP.z-p.z)-4.6);if(audP)m=Math.min(m,Math.hypot(audP.x-p.x,audP.z-p.z)-6.2);if(TOWN.signHome)m=Math.min(m,Math.hypot(TOWN.signHome.x-p.x,TOWN.signHome.z-p.z)-6.5);
-      for(const [dd,cl] of[[0,0],[1.9,0.9],[3.6,1.2],[5.2,0.6]]){const f=p.clone().addScaledVector(u,-dd);for(const o of A.obst)m=Math.min(m,Math.hypot(o.x-f.x,o.z-f.z)-o.r-cl);if(TOWN.spring)m=Math.min(m,Math.hypot(TOWN.spring.x-f.x,TOWN.spring.z-f.z)-8.5);}}
+      for(const [dd,cl] of[[0,0],[1.9,0.9],[3.6,1.0],[5.2,-0.2]]){const f=p.clone().addScaledVector(u,-dd);for(const o of A.obst)m=Math.min(m,Math.hypot(o.x-f.x,o.z-f.z)-o.r-cl);m=Math.min(m,festKeep(f)-1.5);}}
     if(m<0)continue;const sc=Math.min(m,1.6)-Math.abs(r-(A.r*0.62))*0.05;if(sc>bs){bs=sc;best={c,u,tt,pts};}}
   return best;}
 function truckStreet(g,row){const A=AREAS.town,{c,u,tt}=row;
@@ -3308,7 +3312,7 @@ function truckStreet(g,row){const A=AREAS.town,{c,u,tt}=row;
   {const bm=new T.InstancedMesh(new T.SphereGeometry(0.075,8,6),new T.MeshBasicMaterial({color:0xffe2a6}),bulbs.length),M=new T.Matrix4();bulbs.forEach((p,i)=>{M.makeTranslation(p.x,p.y,p.z);bm.setMatrixAt(i,M);});bm.instanceMatrix.needsUpdate=true;bm.frustumCulled=false;g.add(bm);}
   {const pts=[];for(let i=0;i<posts.length-1;i++){const a=posts[i],b=posts[i+1];for(let k=0;k<=10;k++){const f=k/10,p=a.clone().lerp(b,f);p.y=2.66-Math.sin(f*Math.PI)*0.38;pts.push(p);}}const ln=new T.Line(new T.BufferGeometry().setFromPoints(pts),new T.LineBasicMaterial({color:0x5a4636}));g.add(ln);}
   // 트럭 앞 파라솔 테이블 두 개 (자리가 날 때만)
-  fest.tables=[];const TC=[0xff9ab5,0x9ad0ff];[-3.4,3.4].forEach((o,i)=>{const p=c.clone().addScaledVector(tt,o).addScaledVector(u,-3.6);let m=99;for(const q of A.obst)m=Math.min(m,Math.hypot(q.x-p.x,q.z-p.z)-q.r-1.3);if(fest.audP)m=Math.min(m,Math.hypot(fest.audP.x-p.x,fest.audP.z-p.z)-5.2);if(fest.stage)m=Math.min(m,Math.hypot(fest.stage.position.x-p.x,fest.stage.position.z-p.z)-3.5);if(m<0||Math.hypot(p.x-A.x,p.z-A.z)>A.r-2)return;
+  fest.tables=[];const TC=[0xff9ab5,0x9ad0ff];[-3.4,3.4].forEach((o,i)=>{const p=c.clone().addScaledVector(tt,o).addScaledVector(u,-3.6);let m=99;for(const q of A.obst)m=Math.min(m,Math.hypot(q.x-p.x,q.z-p.z)-q.r-1.3);if(fest.audP)m=Math.min(m,Math.hypot(fest.audP.x-p.x,fest.audP.z-p.z)-5.2);if(fest.stage)m=Math.min(m,Math.hypot(fest.stage.position.x-p.x,fest.stage.position.z-p.z)-3.5);m=Math.min(m,festKeep(p)-1);if(m<0||Math.hypot(p.x-A.x,p.z-A.z)>A.r-2)return;
     const tg=new T.Group();tg.position.copy(p);const top=cyl(0.42,0.42,0.06,clay(0xfffaf2),16);top.position.y=0.7;tg.add(top);const leg=cyl(0.05,0.07,0.72,poleM,6);leg.position.y=0.36;tg.add(leg);
     const pole=cyl(0.03,0.03,2.5,clay(0xeeeeee),6);pole.position.y=1.95;tg.add(pole);const um=new T.Mesh(new T.ConeGeometry(1.35,0.45,10),clay(TC[i]));um.position.y=3.2;tg.add(um);
     const T0={p:p.clone(),stools:[]};
@@ -5549,7 +5553,7 @@ const GC_CODE='burnoutvillage';
 function gcEvent(name){try{if(window.goatcounter&&window.goatcounter.count)window.goatcounter.count({path:'놀이/'+name,title:name,event:true});}catch(e){}}
 const gcOnce=new Set();function gcDay(name){const k=name+dKey();if(gcOnce.has(k))return;gcOnce.add(k);gcEvent(name);}
 if(/github\.io$/.test(location.hostname)){const sc=document.createElement('script');sc.async=true;sc.src='https://gc.zgo.at/count.js';sc.dataset.goatcounter=`https://${GC_CODE}.goatcounter.com/count`;document.head.appendChild(sc);}
-const BUILD='20261210005810';
+const BUILD='20261210010950';
 // 새 버전이 올라오면 알려 주기 (홈 화면 앱이 예전 화면을 붙잡고 있을 때를 위해)
 (function(){if(location.hostname.indexOf('github.io')<0)return;let shown=false;const chk=()=>{if(shown||document.hidden)return;fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{const m=t.match(/const BUILD='([^']+)'/);if(m&&m[1]!==BUILD&&!shown){shown=true;const b=document.createElement('button');b.type='button';b.textContent='마을이 새로워졌어요 · 눌러서 새로고침';b.style.cssText='position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom,0px) + 18px);z-index:90;border:0;border-radius:22px;padding:12px 20px;background:#fffaf2;color:#6a5a4a;box-shadow:0 6px 18px rgba(60,50,80,.22);font:16px Gowun Dodum,Noto Sans KR,Apple SD Gothic Neo,system-ui,sans-serif';b.onclick=()=>{try{persist();}catch(e){}location.reload();};b.addEventListener('pointerdown',e=>e.stopPropagation());document.body.appendChild(b);}}).catch(()=>{});};
   setTimeout(chk,20000);setInterval(chk,5*60000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)setTimeout(chk,1500);});})();
