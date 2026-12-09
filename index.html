@@ -3338,7 +3338,7 @@ function startFest(auto){if(fest.on)return;if(inTown)gcDay('밤 8시 축제');co
 function festGather(){const pool=critters.filter(q=>q!==hero&&!q.isPeer&&q!==listener&&q!==florist&&!(party.on&&party.guests.includes(q)));
   pool.forEach((q,i)=>{setTimeout(()=>{if(!fest.on)return;if(q.area!=='town'||q.inHouse){q.task=null;q.dest=null;q.path=null;q.inHouse=false;q.inBed=false;q.inSpring=false;q.onPier=false;q.seat=null;q.g.visible=true;q._fOrig=q._fOrig||{area:q.area,pos:q.g.position.clone()};q.area='town';const e=V(AREAS.town.x+rand(-8,8),0,AREAS.town.z+rand(-8,8));pushOut(e,0.6,'town');q.g.position.copy(e);}
       festWander(q);},400+i*500);});}
-function festWander(q){if(!fest.on||q._busking||q._watchWith||q._withHero)return;if(HST.promise&&!HST.promise.met&&HST.promise.id===q.id){setTimeout(promiseTick,600);return;}const r=Math.random();
+function festWander(q){if(!fest.on||q._busking||q._watchWith||q._withHero||q._aud)return;if(HST.promise&&!HST.promise.met&&HST.promise.id===q.id){setTimeout(promiseTick,600);return;}const r=Math.random();
   if(r<0.22&&(fest.tables||[]).length){const ft=freeStools(q.g.position,1)[0];if(ft&&ft.fr.length>=2){const st=pick(ft.fr);sitStool(q,st,rand(9,14),{sat:()=>{q.pose='eat';holdFood(q,pick(fest.trucks.length?fest.trucks:[{d:{n:'붕어빵'}}]).d.n);setTimeout(()=>{if(q.seat&&q.seat.b===st)q.pose='sit';},3000);},after:()=>setTimeout(()=>{if(fest.on&&q.area==='town'&&!q.task)festWander(q);},600),fail:()=>setTimeout(()=>festWander(q),900)});return;}}if(r<0.45&&fest.trucks.length){const t=pick(fest.trucks),p=t.g.localToWorld(V(-0.15,0,1.6));pushOut(p,0.5,'town');doAt(q,p.x+rand(-0.5,0.5),p.z,'stand',rand(3,6),{face:t.g.position.clone(),end:()=>{q.say(t.d.n+' 하나 주세요!',1.4);// 주문하고 받아서 그 자리에서 냠냠 (자세가 바로 풀리지 않게 먹는 동안 할 일로 잡아 둬요)
       q.task={phase:'do',t:1.2,age:0,end:()=>{q.pose='eat';holdFood(q,t.d.n);q.faceAt=t.g.position.clone();q.task={phase:'do',t:3.2,age:0,end:()=>{q.pose='stand';festWander(q);}};q.say(pick(t.d.food),2);}};q.pose='stand';q.faceAt=t.g.position.clone();}});}
   else{const st=fest.stage,p=st.localToWorld(V(rand(-2,2),0,rand(3,4.5)));pushOut(p,0.5,'town');doAt(q,p.x,p.z,'stand',rand(8,14),{face:st.position.clone(),end:()=>festWander(q)});}}
@@ -3358,20 +3358,30 @@ function singNote(t0,m,len){sfx((ac,t)=>{const tt=t+Math.max(0,t0);const o=ac.cr
   g.gain.setValueAtTime(0.0001,tt);g.gain.exponentialRampToValueAtTime(0.018,tt+0.08);g.gain.setValueAtTime(0.018,tt+len*0.7);g.gain.exponentialRampToValueAtTime(0.0001,tt+len);o.connect(lp);lp.connect(g);g.connect(ac.destination);o.start(tt);v.start(tt);o.stop(tt+len+0.05);v.stop(tt+len+0.05);});}
 // 박수: 마을에 있을 때만 (가게·공방 안이나 다른 곳에선 안 들려요). 여러 명이 겹쳐 치는 낮고 넓은 소리로 (물방울처럼 '톡톡' 들리지 않게)
 function applause(){if(hero.area!=='town'||indoor||!inTown)return;for(let i=0;i<34;i++)setTimeout(()=>{if(hero.area!=='town'||indoor)return;sfx((ac,t)=>{nz(t,0.075,rand(700,1200),0.45,rand(0.006,0.011));nz(t+0.004,0.06,rand(1600,2200),0.5,rand(0.002,0.004));});},i*75+rand(0,90));}
-function watchShow(){const st=fest.stage;if(fest.show){endShow();return;}buskEnd(false);fest.busk=null;
+function watchShow(){const st=fest.stage;if(fest.show){endShow();return;}
+  // 멀리 있으면 걸어가는 사이 공연이 다 끝나고, 같이 보는 친구가 무대 뒤를 돌아 걸어가며 '뒤에서 보는' 것처럼 보여요.
+  // 그래서 살짝 화면을 닫았다 열며 둘 다 앞자리에 앉힌 뒤 공연을 시작해요
+  {const hp=st.localToWorld(V(0.6,0,4.2));pushOut(hp,0.5,'town');const far=hero.g.position.distanceTo(hp)>3.5||critters.some(q=>q._watchWith&&q.area==='town'&&q.g.position.distanceTo(st.localToWorld(V(-0.6,0,4.2)))>3.5);
+   if(far&&!watchShow._f){watchShow._f=true;fadeDo(()=>{watchShow._f=false;if(!fest.on||fest.show)return;hero.task=null;hero.dest=null;hero.path=null;if(hero.seat)hero.seat=null;hero.g.position.set(hp.x,0,hp.z);
+     critters.forEach(q=>{if(!q._watchWith||q.area!=='town')return;const cp=st.localToWorld(V(-0.6,0,4.2));pushOut(cp,0.5,'town');q.seat=null;q.hop=null;q.dest=null;q.path=null;q.g.position.set(cp.x,0,cp.z);q.task=null;q.pose='sit';doAt(q,cp.x,cp.z,'sit',99999,{face:st.position.clone(),patient:true});});
+     watchShow();});return;}}
+  buskEnd(false);fest.busk=null;
   const perf=critters.filter(q=>q.area==='town'&&q!==hero&&!q.isPeer&&q!==listener&&!q._watchWith&&!q._withHero).slice(0,3);if(!perf.length){toast('무대에 오를 친구가 없어요',2);return;}fest.dancers=perf;
   perf.forEach((q,i)=>{const p=st.localToWorld(V(-1.2+i*1.2,0,0.1));q.task=null;q.dest=null;q.path=null;q.hop=null;q.seat=null;q.g.position.set(p.x,0,p.z);doAt(q,p.x,p.z,'stand',99999,{face:st.localToWorld(V(-1.2+i*1.2,0,5))});q._onStage=true;q._home=p.clone();});
+  {let k=0;critters.forEach(q=>{if(q.area!=='town'||q===hero||q.isPeer||q._onStage||q._watchWith||q._withHero||q===listener||q.seat||talking===q||!q.g.visible)return;
+    const row=k<4?0:1,col=row?k-4:k,x=(col-1.5)*1.5+(row?0.75:0),z=row?7.6:6.1;k++;if(k>8)return;const ap=st.localToWorld(V(x,0,z));pushOut(ap,0.5,'town');q._aud=true;q.hop=null;
+    doAt(q,ap.x,ap.z,Math.random()<0.5?'sit':'stand',99999,{face:st.localToWorld(V(x*0.4,0,0)),patient:true});});}
   fest.show={t:0,ph:''};const bt=0.34;let tt=0;for(let r=0;r<3;r++)SONG.forEach(([m,d])=>{const at=tt;setTimeout(()=>{if(!fest.show)return;softNote(midiF(m),0,0.016);if(m%2===0)softNote(midiF(m-12),0,0.009);},at*1000);tt+=d*bt;});
   // 열창 구간 멜로디 (14초부터)
   const VOC=[[72,0.5],[74,0.5],[76,1],[79,1],[77,0.5],[76,0.5],[74,1],[72,1.5],[76,0.5],[79,0.5],[81,1],[79,1],[77,1],[76,2]];let vt=14;VOC.forEach(([m,d])=>{singNote(vt-0,m,d*0.5);vt+=d*0.5;});
   const p=st.localToWorld(V(0.6,0,4.2));pushOut(p,0.5,'town');doAt(hero,p.x,p.z,'sit',99999,{face:st.position.clone(),start:()=>{hero.faceAt=st.position.clone();}});
-  fest.focus=true;fest.cam=fest.cam||{yaw,pitch,dist};yaw=Math.atan2(p.x-st.position.x,p.z-st.position.z)+0.3;pitch=0.3;dist=9;$('showBtn').textContent='🎤 공연 그만 보기';toast('🎤 공연 시작!',1.8);}
+  fest.focus=true;fest.cam=fest.cam||{yaw,pitch,dist};yaw=Math.atan2(p.x-st.position.x,p.z-st.position.z)+0.3;pitch=0.42;dist=10.5;$('showBtn').textContent='🎤 공연 그만 보기';toast('🎤 공연 시작!',1.8);}
 // 마이크: 은빛 머리 + 손잡이, 입 앞쪽에 들고 있는 모양 (작고 까만 점처럼 보이지 않게)
 function mkMic(){const mic=new T.Group();const hd=new T.Mesh(new T.SphereGeometry(0.1,14,10),clay(0xd8dbe4));hd.position.y=0.2;mic.add(hd);const rg=cyl(0.075,0.075,0.035,clay(0x9aa0ae),12);rg.position.y=0.13;mic.add(rg);
   const hn=cyl(0.04,0.03,0.26,clay(0x4a4a5a),10);hn.position.y=0;mic.add(hn);mic.position.set(0.26,1.36,0.74);mic.rotation.set(-0.6,0,0.3);return mic;}
 function endShow(){if(!fest.show)return;fest.show=null;
   // 같이 보던 친구는 공연이 끝날 때까지 옆에 있다가, 끝나면 일어나서 다시 축제 구경
-  critters.forEach(q=>{if(q._watchWith){q._watchWith=false;q._withHero=false;q.task={phase:'do',t:1.2,age:0,end:()=>{q.pose='stand';if(fest.on&&q.area==='town')festWander(q);}};q.smileT=2;q.say(pick(['재밌었다!','같이 봐서 좋았어']),2);}});$('showBtn').textContent='🎤 공연 보기';fest.dancers.forEach(q=>{q._onStage=false;q.g.rotation.x=0;q.g.position.y=0;if(q._mic){q.body.remove(q._mic);q._mic=null;}q.task=null;festWander(q);});
+  critters.forEach(q=>{if(q._aud){q._aud=false;q.task={phase:'do',t:rand(0.5,2),age:0,end:()=>{q.pose='stand';if(fest.on&&q.area==='town')festWander(q);}};}if(q._watchWith){q._watchWith=false;q._withHero=false;q.task={phase:'do',t:1.2,age:0,end:()=>{q.pose='stand';if(fest.on&&q.area==='town')festWander(q);}};q.smileT=2;q.say(pick(['재밌었다!','같이 봐서 좋았어']),2);}});$('showBtn').textContent='🎤 공연 보기';fest.dancers.forEach(q=>{q._onStage=false;q.g.rotation.x=0;q.g.position.y=0;if(q._mic){q.body.remove(q._mic);q._mic=null;}q.task=null;festWander(q);});
   NOTES.forEach(n=>scene.remove(n.m));NOTES.length=0;if(hero.task)hero.task=null;hero.pose='stand';if(fest.cam&&!fest.fwOn){({yaw,pitch,dist}=fest.cam);fest.cam=null;fest.focus=false;}}
 // ───── 축제 무대 버스킹: 축제 중엔 주민이 번갈아 무대에 올라 우쿨렐레를 치며 노래해요 ─────
 const vB0=(w,h,d,c)=>new T.Mesh(new T.BoxGeometry(w,h,d),clay(c,0.12));
@@ -3385,7 +3395,7 @@ function cheerPerformer(c){const now=performance.now();if(c._cheerAt&&now-c._che
 function buskEnd(soft){const B=fest.busk;if(!B)return;fest.busk=null;const q=B.q;q._onStage=false;q.g.position.y=0;q.g.rotation.x=0;if(q._uke){q.body.remove(q._uke);q._uke=null;}
   if(soft){q.say(pick(['들어 줘서 고마워요~','감사합니다!','다음에 또 불러 줄게요']),2);const n=critters.filter(c=>c.area==='town'&&c!==q&&c!==hero&&!c._onStage).slice(0,3);n.forEach((c,i)=>setTimeout(()=>c.say(pick(['짝짝짝!','최고야~','앵콜!']),1.6),300+i*250));try{applause();}catch(e){}}
   q._busking=false;q.task=null;setTimeout(()=>{if(fest.on)festWander(q);},1200);fest.buskCd=rand(6,10);}
-function buskStart(){const st=fest.stage;if(!st)return;const pool=critters.filter(q=>q.area==='town'&&q!==hero&&!q.isPeer&&q!==listener&&q!==florist&&!q.isGuide&&q.g.visible&&!q.seat&&!q.inSpring&&!q._onStage&&!q._withHero&&!q._watchWith&&!(party.on&&party.guests.includes(q))&&q!==fest.lastBusk);
+function buskStart(){const st=fest.stage;if(!st)return;const pool=critters.filter(q=>q.area==='town'&&q!==hero&&!q.isPeer&&q!==listener&&q!==florist&&!q.isGuide&&q.g.visible&&!q.seat&&!q.inSpring&&!q._onStage&&!q._withHero&&!q._watchWith&&!q._aud&&!(party.on&&party.guests.includes(q))&&q!==fest.lastBusk);
   if(!pool.length){fest.buskCd=8;return;}const rp=pool.filter(q=>residents.includes(q));const q=pick(rp.length?rp:pool);fest.lastBusk=q;const p=st.localToWorld(V(0,0,0.15)),f=st.localToWorld(V(0,0,6));
   const up=st.localToWorld(V(0.9,0,1.8));pushOut(up,0.4,'town');
   q._busking=true;const goUp=()=>{if(!fest.on||fest.show||q._onStage)return;q.hop=null;q.seat=null;q.task={phase:'do',t:99999,age:0};q.dest=null;q.path=null;q.g.position.set(p.x,0,p.z);q.faceAt=f.clone();q._onStage=true;q._home=p.clone();
@@ -4820,8 +4830,8 @@ function xmasDeco(dt){const X=xmas,d=nowD(),day=d.getMonth()===0?31:d.getDate(),
   X.star.visible=day>=10;X.gifts.forEach((g,i)=>g.visible=day>=18+i*2);
   for(let i=X.pop.length-1;i>=0;i--){const q=X.pop[i];q.t+=dt;const k=Math.min(1,q.t/0.6);q.b.scale.setScalar(k<1?(k*1.35-Math.max(0,k-0.75)*1.4):1);if(k>=1){q.b.scale.setScalar(1);X.pop.splice(i,1);}}
   X.helpT=(X.helpT===undefined?rand(14,26):X.helpT)-dt;if(X.helpT>0)return;X.helpT=rand(25,45);
-  const xs=xsLoad(),key='deco'+dKey();if(xs[key]||d.getMonth()!==11||day>25||hero.area!=='town'||talking)return;
-  const p=X.g.position;const c=residents.filter(r=>r.area==='town'&&!r.inHouse&&!r.inBed&&!r.inSpring&&!r.seat&&!r.onPier&&!r.campLock&&!r.coming&&r!==talking&&!r._mm).sort((a,b)=>a.g.position.distanceTo(p)-b.g.position.distanceTo(p))[0];if(!c)return;X.helpT=1e9;
+  const xs=xsLoad(),key='deco'+dKey();if(xs[key]||d.getMonth()!==11||day>25||hero.area!=='town'||talking||fest.show)return;
+  const p=X.g.position;const c=residents.filter(r=>r.area==='town'&&!r.inHouse&&!r.inBed&&!r.inSpring&&!r.seat&&!r.onPier&&!r.campLock&&!r.coming&&r!==talking&&!r._mm&&!r._aud&&!r._onStage&&!r._busking&&!r._withHero&&!r._watchWith).sort((a,b)=>a.g.position.distanceTo(p)-b.g.position.distanceTo(p))[0];if(!c)return;X.helpT=1e9;
   const a=rand(0,Math.PI*2),to=V(p.x+Math.sin(a)*1.75,0,p.z+Math.cos(a)*1.75);
   doAt(c,to.x,to.z,'stand',3.2,{face:p.clone(),start:()=>{const s2=xsLoad();s2[key]=1;xsSave(s2);
     if(c.g.position.distanceTo(hero.g.position)<9)c.say(pick(['오늘은 내가 하나 달았어 ✨','반짝반짝, 하나 더!','점점 예뻐지네','이건 네 몫이야, 히히']),2.6);}});}
@@ -5525,7 +5535,7 @@ const GC_CODE='burnoutvillage';
 function gcEvent(name){try{if(window.goatcounter&&window.goatcounter.count)window.goatcounter.count({path:'놀이/'+name,title:name,event:true});}catch(e){}}
 const gcOnce=new Set();function gcDay(name){const k=name+dKey();if(gcOnce.has(k))return;gcOnce.add(k);gcEvent(name);}
 if(/github\.io$/.test(location.hostname)){const sc=document.createElement('script');sc.async=true;sc.src='https://gc.zgo.at/count.js';sc.dataset.goatcounter=`https://${GC_CODE}.goatcounter.com/count`;document.head.appendChild(sc);}
-const BUILD='20261209224609';
+const BUILD='20261209231123';
 // 새 버전이 올라오면 알려 주기 (홈 화면 앱이 예전 화면을 붙잡고 있을 때를 위해)
 (function(){if(location.hostname.indexOf('github.io')<0)return;let shown=false;const chk=()=>{if(shown||document.hidden)return;fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{const m=t.match(/const BUILD='([^']+)'/);if(m&&m[1]!==BUILD&&!shown){shown=true;const b=document.createElement('button');b.type='button';b.textContent='마을이 새로워졌어요 · 눌러서 새로고침';b.style.cssText='position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom,0px) + 18px);z-index:90;border:0;border-radius:22px;padding:12px 20px;background:#fffaf2;color:#6a5a4a;box-shadow:0 6px 18px rgba(60,50,80,.22);font:16px Gowun Dodum,Noto Sans KR,Apple SD Gothic Neo,system-ui,sans-serif';b.onclick=()=>{try{persist();}catch(e){}location.reload();};b.addEventListener('pointerdown',e=>e.stopPropagation());document.body.appendChild(b);}}).catch(()=>{});};
   setTimeout(chk,20000);setInterval(chk,5*60000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)setTimeout(chk,1500);});})();
@@ -7242,7 +7252,7 @@ function frame(now){
   if(!auto&&save.settings.auto&&idle>((function(){try{return ONB!==undefined}catch(e){return false}})()&&ONB.day<=1?Math.max(60,save.settings.autoDelay):save.settings.autoDelay)&&!inCamp&&!$('onbEl'))setAuto(true);
   for(const c of critters){think(c,dt);c.update(dt,t);}
   // 직접 걸어오면 주민이 먼저 인사
-  if(!hero.ai&&!indoor)for(const c of residents.concat(guide,florist,teacher,chef,listener)){if(c.inHouse||c.area!==hero.area||c.greetCd>0||c._withHero||talking===c||c._onStage||c.seat||['sleep','nap'].includes(c.pose))continue;
+  if(!hero.ai&&!indoor)for(const c of residents.concat(guide,florist,teacher,chef,listener)){if(c.inHouse||c.area!==hero.area||c.greetCd>0||c._withHero||c._aud||talking===c||c._onStage||c.seat||['sleep','nap'].includes(c.pose))continue;
     const d=Math.hypot(c.g.position.x-hero.g.position.x,c.g.position.z-hero.g.position.z);
     if(d<2.3&&!c.coming){c.greetCd=40;c.faceAt=hero.g.position.clone();c.smileT=1.6;c.say(pick((personaOf(c)||{}).greet||GREET),2.5);if(c.task&&c.task.phase==='go'&&!c.campLock&&!c._onStage&&!(party.on&&party.guests.includes(c))){c.dest=null;c.task={phase:'do',t:2.5,age:0};c.pose='stand';}}}
   // 꽃·나무·집 흔들림
