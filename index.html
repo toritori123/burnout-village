@@ -1098,7 +1098,7 @@ const TOWN={};
   TOWN_OBST.push({x:TX+9.9,z:TZ-1.9,r:0.95});}
  TOWN_OBST.push({x:TX+5.4,z:TZ-3.2,r:2.35*SPK});
  // 싱잉볼 정자
- const pv=new T.Group();pv.position.set(0,0,-7.4);town.add(pv);TOWN.bowl=V(TX,0,TZ-7.4);
+ const pv=new T.Group();pv.position.set(0,0,-7.4);town.add(pv);TOWN.bowl=V(TX,0,TZ-7.4);TOWN.bowlPv=pv;
  {const fl=cyl(1.9,1.95,0.18,clay(0xe6cdb0,0.08),24);fl.position.y=0.09;pv.add(fl);
   for(let i=0;i<6;i++){const an=i/6*6.283,pl=cyl(0.09,0.1,2.1,clay(0xd6a47e),10);pl.position.set(Math.cos(an)*1.65,1.15,Math.sin(an)*1.65);pv.add(pl);}
   const rf=new T.Mesh(new T.ConeGeometry(2.4,1.0,6),clay(0x9ccf8a,0.1));rf.position.y=2.7;pv.add(rf);
@@ -1758,7 +1758,7 @@ function knockCottage(k){const c=k.c;if(visit.on||indoor)return;const st=k.door.
  {const bo=TOWN.booth;bo.updateMatrixWorld(true);TOWN.boothFront=bo.localToWorld(V(0,0,1.45));TOWN.boothFront.y=0;TOWN.boothIn=bo.localToWorld(V(0,0,0.1));TOWN.boothIn.y=0;}
  AREAS.town.r=25;}
 // ── 건물 크기를 캐릭터(키 약 2.6)에 맞게: 가게 건물들을 1.45배로 (문 높이가 캐릭터 키보다 낮지 않게). 길막이 반경도 같이 ──
-{const BS=1.45;for(const G of[TOWN.shopG,TOWN.wsG,TOWN.cookG,TOWN.mindG]){if(!G)continue;G.updateWorldMatrix(true,false);const w=G.getWorldPosition(V());
+{const BS=1.3;for(const G of[TOWN.shopG,TOWN.wsG,TOWN.cookG,TOWN.mindG]){if(!G)continue;G.updateWorldMatrix(true,false);const w=G.getWorldPosition(V());
   const o=TOWN_OBST.filter(o=>o.r>1.5&&o.r<2.5&&Math.hypot(o.x-w.x,o.z-w.z)<0.6).sort((p,q)=>Math.hypot(p.x-w.x,p.z-w.z)-Math.hypot(q.x-w.x,q.z-w.z))[0];
   G.scale.multiplyScalar(BS);if(o)o.r*=BS;}}
 // ── 동네 구역 정리: 공방을 꽃집·요리교실·마음정원이 모인 가게 골목으로 옮겨요 (혼자 반대편에 떨어져 있지 않게) ──
@@ -1766,6 +1766,15 @@ function knockCottage(k){const c=k.c;if(visit.on||indoor)return;const st=k.door.
  ws.position.set(nx,0,nz);ws.rotation.y=Math.atan2(-nx,-nz);ws.updateWorldMatrix(true,false);const nw=ws.getWorldPosition(V());if(oi>=0){TOWN_OBST[oi].x=nw.x;TOWN_OBST[oi].z=nw.z;}
  // 새 자리에 피어 있던 꽃은 원래 공방 자리로 옮겨 심어요
  for(const f of FLOWERS)if(f.area==='town'){const p=f.g.position;if(Math.hypot(p.x-nw.x,p.z-nw.z)<3.2){p.x=old.x+(p.x-nw.x);p.z=old.z+(p.z-nw.z);}}}
+// ── 상점가: 마음정원·꽃집·요리교실·공방을 광장 북서쪽 큰 원호(반지름 17.5)를 따라 넉넉한 간격(약 10.5)으로, 문은 광장을 보게 ──
+//    싱잉볼 정자는 그 자리를 비워 주고 조용한 남동쪽 풀밭으로
+{const place=(G,th)=>{if(!G)return;G.updateWorldMatrix(true,false);const old=G.getWorldPosition(V());const x=TX+Math.sin(th)*17.5,z=TZ+Math.cos(th)*17.5;
+   const o=TOWN_OBST.find(o=>o.r>1.5&&o.r<4&&Math.hypot(o.x-old.x,o.z-old.z)<0.6);
+   if(G.parent===town)G.position.set(x-TX,0,z-TZ);else G.position.set(x,0,z);G.rotation.y=Math.atan2(TX-x,TZ-z);G.updateWorldMatrix(true,true);if(o){o.x=x;o.z=z;}
+   for(const f of FLOWERS)if(f.area==='town'){const p=f.g.position;if(Math.hypot(p.x-x,p.z-z)<4.2){p.x=old.x+(p.x-x)*0.6;p.z=old.z+(p.z-z)*0.6;}}};
+ place(TOWN.mindG,-1.5);place(TOWN.shopG,-2.1);place(TOWN.cookG,-2.7);place(TOWN.wsG,-3.3);
+ // 싱잉볼 정자
+ {const pv=TOWN.bowlPv;if(pv){const ob=TOWN_OBST.find(o=>Math.abs(o.r-0.55)<0.01&&Math.hypot(o.x-TOWN.bowl.x,o.z-TOWN.bowl.z)<0.3);const nx=TX+12.5,nz=TZ+10.5;pv.position.set(nx-TX,0,nz-TZ);TOWN.bowl.set(nx,0,nz);if(ob){ob.x=nx;ob.z=nz;}}}}
 // 온천 뒤 대나무 담장과 바위 사이 틈으로 친구들이 지나다니지 않게, 담장까지 한 덩어리로 막아요 (작은 원 여러 개면 그 사이로 길을 찾아 들어가요)
 {const sp=TOWN.springWater.parent;sp.updateWorldMatrix(true,false);const S=TOWN.spring,w=sp.localToWorld(V(0,0,-1.6));for(let i=TOWN_OBST.length-1;i>=0;i--){const o=TOWN_OBST[i];if(Math.hypot(o.x-S.x,o.z-S.z)<0.3&&Math.abs(o.r-2.35*SPK)<0.01)TOWN_OBST.splice(i,1);}TOWN_OBST.push({x:w.x,z:w.z,r:3.95*SPK});}
 // ── 벤치 자리 다시 잡기: 분수를 바라보는 광장 가장자리(길과 건물 입구는 피해서) + 호숫가 경치 자리 ──
@@ -5602,7 +5611,7 @@ const GC_CODE='burnoutvillage';
 function gcEvent(name){try{if(window.goatcounter&&window.goatcounter.count)window.goatcounter.count({path:'놀이/'+name,title:name,event:true});}catch(e){}}
 const gcOnce=new Set();function gcDay(name){const k=name+dKey();if(gcOnce.has(k))return;gcOnce.add(k);gcEvent(name);}
 if(/github\.io$/.test(location.hostname)){const sc=document.createElement('script');sc.async=true;sc.src='https://gc.zgo.at/count.js';sc.dataset.goatcounter=`https://${GC_CODE}.goatcounter.com/count`;document.head.appendChild(sc);}
-const BUILD='20261210215415';
+const BUILD='20261210215721';
 // 새 버전이 올라오면 알려 주기 (홈 화면 앱이 예전 화면을 붙잡고 있을 때를 위해)
 (function(){if(location.hostname.indexOf('github.io')<0)return;let shown=false;const chk=()=>{if(shown||document.hidden)return;fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{const m=t.match(/const BUILD='([^']+)'/);if(m&&m[1]!==BUILD&&!shown){shown=true;const b=document.createElement('button');b.type='button';b.textContent='마을이 새로워졌어요 · 눌러서 새로고침';b.style.cssText='position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom,0px) + 18px);z-index:90;border:0;border-radius:22px;padding:12px 20px;background:#fffaf2;color:#6a5a4a;box-shadow:0 6px 18px rgba(60,50,80,.22);font:16px Gowun Dodum,Noto Sans KR,Apple SD Gothic Neo,system-ui,sans-serif';b.onclick=()=>{try{persist();}catch(e){}location.reload();};b.addEventListener('pointerdown',e=>e.stopPropagation());document.body.appendChild(b);}}).catch(()=>{});};
   setTimeout(chk,20000);setInterval(chk,5*60000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)setTimeout(chk,1500);});})();
