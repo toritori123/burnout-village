@@ -1879,7 +1879,7 @@ function springSlot(c){const S=TOWN.spring,R=1.45*SPK,others=critters.filter(q=>
   return best;}
 ACT.soak=(c,dur)=>{if(!(dur>0))dur=c.isHero?rand(16,26):rand(45,80);if(!c.isHero&&!c.inSpring&&critters.filter(q=>q.inSpring||(q.task&&q.task._soak)).length>=5){c.task={phase:'do',t:rand(3,6),age:0};return;}if(c.inSpring){c.task={phase:'do',t:dur,age:0,end:()=>leaveSpring(c)};c.pose='soak';return;}
   // 나도 친구들도 똑같이: 탈의실에서 가운으로 갈아입고 → 탕 앞에서 가운 개어 두고 → 들어가요
-  if(!c.robeOn&&!c._booth&&TOWN.boothFront){changeBooth(c,true,()=>ACT.soak(c,dur));return;}
+  if(!c.robeOn&&TOWN.boothFront){if(c._booth&&c.isHero)return;c._booth=false;changeBooth(c,true,()=>{if(c.robeOn)ACT.soak(c,dur);});return;}
   // 동선: 앞쪽 나무 덱까지 걸어감 → 가운 개어 두기 → 덱에서 탕 안으로 폴짝 → 물속을 천천히 걸어 뒤쪽 바위에 기대 앉기
   if(c.isHero)c._toSpring=performance.now();const S=TOWN.spring,D=V(S.x+rand(-0.4,0.4),0,S.z+2.9*SPK);let seat=null;
   doAt(c,D.x,D.z,'stand',dur,{face:V(S.x,0,S.z),start:()=>{c.inSpring=true;c.springSeat=null;seat=springSlot(c);c.springSeat=seat;
@@ -3308,7 +3308,9 @@ function festKst(){return new Date(Date.now()+9*3600e3);}
 function festMin(){const d=festKst();return d.getUTCHours()*60+d.getUTCMinutes()+d.getUTCSeconds()/60;}
 function festDay(){return festKst().toISOString().slice(0,10);}
 // 점검용: 주소 끝에 ?fest=on 을 붙이면 그 화면에서만 축제가 계속 열려 있어요 (다른 사람 화면엔 영향 없음)
-const FEST_FORCE=(()=>{try{return /[?&]fest=on\b/.test(location.search);}catch(e){return false;}})();
+// 점검용: 지금은 축제가 항상 열려 있어요 (점검 끝나면 FEST_TEST=false 로 되돌리기). ?fest=off 로 끌 수 있어요
+const FEST_TEST=true;
+const FEST_FORCE=(()=>{try{if(/[?&]fest=off\b/.test(location.search))return false;return FEST_TEST||/[?&]fest=on\b/.test(location.search);}catch(e){return FEST_TEST;}})();
 function festOpen(){if(FEST_FORCE)return true;const m=festMin();return m>=FEST_AT&&m<FEST_AT+FEST_LEN;}
 function festLeft(){return Math.max(0,Math.ceil(FEST_AT+FEST_LEN-festMin()));}
 // 푸드트럭 거리: 광장을 바라보며 나란히 한 줄로 설 자리 찾기 (무대와는 떨어져서)
@@ -5611,7 +5613,7 @@ const GC_CODE='burnoutvillage';
 function gcEvent(name){try{if(window.goatcounter&&window.goatcounter.count)window.goatcounter.count({path:'놀이/'+name,title:name,event:true});}catch(e){}}
 const gcOnce=new Set();function gcDay(name){const k=name+dKey();if(gcOnce.has(k))return;gcOnce.add(k);gcEvent(name);}
 if(/github\.io$/.test(location.hostname)){const sc=document.createElement('script');sc.async=true;sc.src='https://gc.zgo.at/count.js';sc.dataset.goatcounter=`https://${GC_CODE}.goatcounter.com/count`;document.head.appendChild(sc);}
-const BUILD='20261210215917';
+const BUILD='20261210220124';
 // 새 버전이 올라오면 알려 주기 (홈 화면 앱이 예전 화면을 붙잡고 있을 때를 위해)
 (function(){if(location.hostname.indexOf('github.io')<0)return;let shown=false;const chk=()=>{if(shown||document.hidden)return;fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{const m=t.match(/const BUILD='([^']+)'/);if(m&&m[1]!==BUILD&&!shown){shown=true;const b=document.createElement('button');b.type='button';b.textContent='마을이 새로워졌어요 · 눌러서 새로고침';b.style.cssText='position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom,0px) + 18px);z-index:90;border:0;border-radius:22px;padding:12px 20px;background:#fffaf2;color:#6a5a4a;box-shadow:0 6px 18px rgba(60,50,80,.22);font:16px Gowun Dodum,Noto Sans KR,Apple SD Gothic Neo,system-ui,sans-serif';b.onclick=()=>{try{persist();}catch(e){}location.reload();};b.addEventListener('pointerdown',e=>e.stopPropagation());document.body.appendChild(b);}}).catch(()=>{});};
   setTimeout(chk,20000);setInterval(chk,5*60000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)setTimeout(chk,1500);});})();
