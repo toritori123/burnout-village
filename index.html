@@ -5602,7 +5602,7 @@ const GC_CODE='burnoutvillage';
 function gcEvent(name){try{if(window.goatcounter&&window.goatcounter.count)window.goatcounter.count({path:'놀이/'+name,title:name,event:true});}catch(e){}}
 const gcOnce=new Set();function gcDay(name){const k=name+dKey();if(gcOnce.has(k))return;gcOnce.add(k);gcEvent(name);}
 if(/github\.io$/.test(location.hostname)){const sc=document.createElement('script');sc.async=true;sc.src='https://gc.zgo.at/count.js';sc.dataset.goatcounter=`https://${GC_CODE}.goatcounter.com/count`;document.head.appendChild(sc);}
-const BUILD='20261210215323';
+const BUILD='20261210215415';
 // 새 버전이 올라오면 알려 주기 (홈 화면 앱이 예전 화면을 붙잡고 있을 때를 위해)
 (function(){if(location.hostname.indexOf('github.io')<0)return;let shown=false;const chk=()=>{if(shown||document.hidden)return;fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{const m=t.match(/const BUILD='([^']+)'/);if(m&&m[1]!==BUILD&&!shown){shown=true;const b=document.createElement('button');b.type='button';b.textContent='마을이 새로워졌어요 · 눌러서 새로고침';b.style.cssText='position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom,0px) + 18px);z-index:90;border:0;border-radius:22px;padding:12px 20px;background:#fffaf2;color:#6a5a4a;box-shadow:0 6px 18px rgba(60,50,80,.22);font:16px Gowun Dodum,Noto Sans KR,Apple SD Gothic Neo,system-ui,sans-serif';b.onclick=()=>{try{persist();}catch(e){}location.reload();};b.addEventListener('pointerdown',e=>e.stopPropagation());document.body.appendChild(b);}}).catch(()=>{});};
   setTimeout(chk,20000);setInterval(chk,5*60000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)setTimeout(chk,1500);});})();
@@ -7259,6 +7259,8 @@ function drawResEdit(){
 }
 function drawSet(){const s=save.settings;$('sAuto').classList.toggle('on',s.auto);['sBig','sCalm','sLite'].forEach((id,i)=>{const b=$(id);if(b)b.classList.toggle('on',!!s[['big','calm','lite'][i]]);});{const b=$('sKeep');if(b)b.classList.toggle('on',s.keep!==false);}document.body.classList.toggle('bigText',!!s.big);document.body.classList.toggle('calm',!!s.calm);$('sSound').classList.toggle('on',s.sound);
   $('sDelay').innerHTML=[[10,'10초 뒤'],[20,'20초 뒤'],[60,'1분 뒤'],[180,'3분 뒤']].map(([v,n])=>`<button type="button" class="chip${s.autoDelay===v?' sel':''}" data-delay="${v}">${n}</button>`).join('');
+  // 자동힐링을 꺼 두면 시작 시간은 쓰이지 않으니 흐리게
+  $('sDelay').style.opacity=s.auto?'1':'0.4';$('sDelay').style.pointerEvents=s.auto?'':'none';
   $('sSpd').innerHTML=[[1,'느긋하게'],[1.3,'보통'],[1.7,'빠르게'],[2.2,'아주 빠르게']].map(([v,n])=>`<button type="button" class="chip${s.spd===v?' sel':''}" data-spd="${v}">${n}</button>`).join('');}
 function showTab(t){tab=t;document.querySelectorAll('.tab').forEach(b=>b.classList.toggle('sel',b.dataset.tab===t));
   ['me','res','pic','set','help'].forEach(n=>$('tab-'+n).hidden=n!==t);if(t==='pic')drawPics();if(t==='me')drawMe();if(t==='res'){drawResList();drawResEdit();}if(t==='set')drawSet();}
@@ -7282,12 +7284,12 @@ panel.addEventListener('click',e=>{
     selRes=c;drawResList();drawResEdit();persist();return;}
   if(b.id==='resDel'){if(!selRes)return;const c=selRes,i=residents.indexOf(c);c.remove();residents.splice(i,1);critters.splice(critters.indexOf(c),1);refreshCottages();resGuard();persist();
     critters.forEach(o=>{if(o.faceAt)o.faceAt=null;});selRes=null;drawResList();drawResEdit();persist();return;}
-  if(b.id==='sAuto'){save.settings.auto=!save.settings.auto;drawSet();persist();return;}
+  if(b.id==='sAuto'){save.settings.auto=!save.settings.auto;if(!save.settings.auto&&auto)setAuto(false);drawSet();persist();toast(save.settings.auto?`켰어요. 화면에서 손을 떼고 ${({10:'10초',20:'20초',60:'1분',180:'3분'})[save.settings.autoDelay]||'잠시'} 지나면 내 캐릭터가 혼자 산책해요`:'껐어요. 가만히 있어도 혼자 움직이지 않아요',2.6);return;}
   if(b.id==='sKeep'){save.settings.keep=save.settings.keep===false;persist();drawSet();if(save.settings.keep)gkSync(true);if(save.settings.keep)vkPush(true);toast(save.settings.keep?'내 마을을 계정에 보관해요':'이 기기에만 남겨요',1.6);return;}if(b.id==='sBig'||b.id==='sCalm'||b.id==='sLite'){const k={sBig:'big',sCalm:'calm',sLite:'lite'}[b.id];save.settings[k]=!save.settings[k];persist();drawSet();
     if(k==='lite'){sun.castShadow=!save.settings.lite;fullPR=Math.min(devicePixelRatio,save.settings.lite?1.25:2);renderer.setPixelRatio(fullPR);renderer.setSize(innerWidth,innerHeight);toast(save.settings.lite?'🔋 배터리 아끼기를 켰어요':'원래 화질로 돌아왔어요',2.2);}
     if(k==='big')toast(save.settings.big?'글자를 크게 했어요':'글자 크기를 원래대로',1.8);if(k==='calm')toast(save.settings.calm?'눈부신 효과를 줄였어요':'효과를 원래대로',1.8);return;}
   if(b.id==='sSound'){save.settings.sound=!save.settings.sound;drawSet();persist();if(save.settings.sound)boing(0.6);return;}
-  if(d.delay){save.settings.autoDelay=+d.delay;drawSet();persist();return;}
+  if(d.delay){save.settings.autoDelay=+d.delay;drawSet();persist();toast(`화면에서 손을 떼고 ${d.delay>=60?(d.delay/60)+'분':d.delay+'초'} 지나면 시작돼요`,2);return;}
   if(d.spd){save.settings.spd=+d.spd;drawSet();persist();hero.say(+d.spd>=1.7?'좋아, 씽씽!':'천천히 가자~',1.6);return;}
   if(b.id==='bFile'){persist();bkFile();return;}if(b.id==='bOpen'){$('bPick').click();return;}if(b.id==='sLock'){lockToggle();return;}
   if(b.id==='bCopy'){persist();const code=btoa(unescape(encodeURIComponent(JSON.stringify(bkAll(false)))));$('bText').value=code;
