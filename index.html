@@ -1792,7 +1792,7 @@ function knockCottage(k){const c=k.c;if(visit.on||indoor)return;const st=k.door.
  const proto=TOWN.benches[0].g;while(TOWN.benches.length<spots.length){const ud=[];proto.traverse(o=>{ud.push([o,o.userData]);o.userData={};});let g;try{g=proto.clone();}finally{ud.forEach(([o,u])=>o.userData=u);}town.add(g);const tb={g};tagAll(g,'bench',tb);TOWN.benches.push(tb);}
  TOWN.benches.forEach((tb,i)=>{const sp=spots[i];if(!sp){tb.g.visible=false;tb.off=true;return;}
    // 벤치 앞면(+z)이 분수/호수를 보도록: 앞 방향 = 바라볼 곳 쪽
-   const ry=sp.lake?Math.atan2(TOWN.lake.c.x-sp.x,TOWN.lake.c.z-sp.z):Math.atan2(TX-sp.x,TZ-sp.z);tb.x=sp.x;tb.z=sp.z;tb.ry=ry;tb.g.position.set(sp.x-TX,0,sp.z-TZ);tb.g.rotation.y=ry;
+   const ry=sp.lake?Math.atan2(TOWN.lake.c.x-sp.x,TOWN.lake.c.z-sp.z):Math.atan2(TX-sp.x,TZ-sp.z);tb.x=sp.x;tb.z=sp.z;tb.ry=ry;tb.g.position.set(sp.x-TX,0,sp.z-TZ);tb.g.rotation.set(0,ry,0);
    for(const o of[-1.15,0,1.15])TOWN_OBST.push({x:sp.x+Math.cos(ry)*o,z:sp.z-Math.sin(ry)*o,r:0.62});});
  TOWN.benches=TOWN.benches.filter(b=>!b.off);}
 const guide=new Critter({kind:'cat',color:'#ffeeb4'},{name:'안내 모아',id:'guide'});guide.area='town';guide.g.position.set(TX+1.6,0,TZ+5.2);guide.g.rotation.y=Math.PI;critters.push(guide);guide.isGuide=true;guide.home=V(TX+1.6,0,TZ+5.2);
@@ -3658,7 +3658,7 @@ function designTown(){try{scene.updateMatrixWorld(true);
    if(!TOWN.xmasP){TOWN.xmasP=xm.clone();ob.x=xm.x;ob.z=xm.z;TOWN_OBST.push(ob);}try{if(typeof xmas!=='undefined'&&xmas.g)xmas.g.position.copy(TOWN.xmasP);}catch(e){}}
   for(let k=0;k<4;k++){const c=Math.PI/4+k*Math.PI/2;for(const d of[0,0.07,-0.07,0.14,-0.14]){const a=c+d;if(fits(a)){want.push(a);break;}}}
   const proto=TOWN.benches[0].g;while(plaza.length<want.length){const ud=[];proto.traverse(o=>{ud.push([o,o.userData]);o.userData={};});let g;try{g=proto.clone();}finally{ud.forEach(([o,u])=>o.userData=u);}town.add(g);const tb={g};tagAll(g,'bench',tb);TOWN.benches.push(tb);plaza.push(tb);}
-  plaza.forEach((tb,i)=>{const a=want[i];if(a===undefined){tb.g.visible=false;tb.off=true;return;}const x=TX+Math.sin(a)*RB,z=TZ+Math.cos(a)*RB,ry=Math.atan2(TX-x,TZ-z);tb.x=x;tb.z=z;tb.ry=ry;tb.g.position.set(x-TX,0,z-TZ);tb.g.rotation.y=ry;
+  plaza.forEach((tb,i)=>{const a=want[i];if(a===undefined){tb.g.visible=false;tb.off=true;return;}const x=TX+Math.sin(a)*RB,z=TZ+Math.cos(a)*RB,ry=Math.atan2(TX-x,TZ-z);tb.x=x;tb.z=z;tb.ry=ry;tb.g.position.set(x-TX,0,z-TZ);tb.g.rotation.set(0,ry,0);
     for(const o of[-1.15,0,1.15])TOWN_OBST.push({x:x+Math.cos(ry)*o,z:z-Math.sin(ry)*o,r:0.62});});
   const festKeepDoor=(x,z)=>['shopDoorOut','cookDoorOut','workDoorOut','mindDoorOut','campDoorOut'].some(k=>TOWN[k]&&Math.hypot(TOWN[k].x-x,TOWN[k].z-z)<2.5);
   // 나무가 호수 물속·건물·길 위에 서 있으면 가까운 빈 풀밭으로 옮겨 심어요
@@ -5613,7 +5613,7 @@ const GC_CODE='burnoutvillage';
 function gcEvent(name){try{if(window.goatcounter&&window.goatcounter.count)window.goatcounter.count({path:'놀이/'+name,title:name,event:true});}catch(e){}}
 const gcOnce=new Set();function gcDay(name){const k=name+dKey();if(gcOnce.has(k))return;gcOnce.add(k);gcEvent(name);}
 if(/github\.io$/.test(location.hostname)){const sc=document.createElement('script');sc.async=true;sc.src='https://gc.zgo.at/count.js';sc.dataset.goatcounter=`https://${GC_CODE}.goatcounter.com/count`;document.head.appendChild(sc);}
-const BUILD='20261210220213';
+const BUILD='20261210220709';
 // 새 버전이 올라오면 알려 주기 (홈 화면 앱이 예전 화면을 붙잡고 있을 때를 위해)
 (function(){if(location.hostname.indexOf('github.io')<0)return;let shown=false;const chk=()=>{if(shown||document.hidden)return;fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{const m=t.match(/const BUILD='([^']+)'/);if(m&&m[1]!==BUILD&&!shown){shown=true;const b=document.createElement('button');b.type='button';b.textContent='마을이 새로워졌어요 · 눌러서 새로고침';b.style.cssText='position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom,0px) + 18px);z-index:90;border:0;border-radius:22px;padding:12px 20px;background:#fffaf2;color:#6a5a4a;box-shadow:0 6px 18px rgba(60,50,80,.22);font:16px Gowun Dodum,Noto Sans KR,Apple SD Gothic Neo,system-ui,sans-serif';b.onclick=()=>{try{persist();}catch(e){}location.reload();};b.addEventListener('pointerdown',e=>e.stopPropagation());document.body.appendChild(b);}}).catch(()=>{});};
   setTimeout(chk,20000);setInterval(chk,5*60000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)setTimeout(chk,1500);});})();
