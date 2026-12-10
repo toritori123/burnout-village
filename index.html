@@ -3201,7 +3201,7 @@ function campMenu(){if(camp.mode)return;teaText('🏕 글램핑',camp.fire?(save
 function endCamp(){mealCancel();camp.mode=null;camp.focus=false;$('teaUI').classList.add('hide');if(camp.cam){({yaw,pitch,dist}=camp.cam);camp.cam=null;}hero.task=null;hero.pose='stand';sizzle(false);clearMM();
   camp.meat.forEach(m=>camp.grill.remove(m.m));camp.meat=[];camp.coal.material.emissiveIntensity=0;}
 // 모닥불 둘레 자리 중 서로 넉넉히 떨어진 자리만 골라 써요 (캐릭터 몸집이 커서 바로 옆자리끼리 앉으면 겹쳐요)
-function campSeatOrder(){if(camp._order)return camp._order;const W=camp.seats.map(s=>camp.g.localToWorld(V(s.x,0,s.z)));const pick=[0];const rest=W.map((_,i)=>i).filter(i=>i>0);
+function campSeatOrder(){if(camp._order)return camp._order;const W=camp.seats.map(s=>camp.g.localToWorld(V(s.x,0,s.z)));const pick=[0];const rest=W.map((_,i)=>i).filter(i=>i>0&&Math.hypot(camp.seats[i].x,camp.seats[i].z)<2.5);// 바깥쪽 그루터기(뒷줄)는 빼고, 모닥불 둘레 한 줄에만 앉아요
   while(rest.length){let bi=-1,bd=-1;for(const i of rest){const d=Math.min(...pick.map(j=>W[i].distanceTo(W[j])));if(d>bd){bd=d;bi=i;}}if(bd<2.0)break;pick.push(bi);rest.splice(rest.indexOf(bi),1);}
   return camp._order=pick.slice(1);}
 function callCampFriends(){const ord=campSeatOrder();const fr=residents.filter(r=>r!==hero&&!r.isPeer&&r!==listener&&r.area!=='camp'&&!r.isGuide&&!r.isChef).slice(0,ord.length);if(!fr.length){hero.say('다들 바쁜가 봐',2);return;}
@@ -5611,7 +5611,7 @@ const GC_CODE='burnoutvillage';
 function gcEvent(name){try{if(window.goatcounter&&window.goatcounter.count)window.goatcounter.count({path:'놀이/'+name,title:name,event:true});}catch(e){}}
 const gcOnce=new Set();function gcDay(name){const k=name+dKey();if(gcOnce.has(k))return;gcOnce.add(k);gcEvent(name);}
 if(/github\.io$/.test(location.hostname)){const sc=document.createElement('script');sc.async=true;sc.src='https://gc.zgo.at/count.js';sc.dataset.goatcounter=`https://${GC_CODE}.goatcounter.com/count`;document.head.appendChild(sc);}
-const BUILD='20261210215721';
+const BUILD='20261210215917';
 // 새 버전이 올라오면 알려 주기 (홈 화면 앱이 예전 화면을 붙잡고 있을 때를 위해)
 (function(){if(location.hostname.indexOf('github.io')<0)return;let shown=false;const chk=()=>{if(shown||document.hidden)return;fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{const m=t.match(/const BUILD='([^']+)'/);if(m&&m[1]!==BUILD&&!shown){shown=true;const b=document.createElement('button');b.type='button';b.textContent='마을이 새로워졌어요 · 눌러서 새로고침';b.style.cssText='position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom,0px) + 18px);z-index:90;border:0;border-radius:22px;padding:12px 20px;background:#fffaf2;color:#6a5a4a;box-shadow:0 6px 18px rgba(60,50,80,.22);font:16px Gowun Dodum,Noto Sans KR,Apple SD Gothic Neo,system-ui,sans-serif';b.onclick=()=>{try{persist();}catch(e){}location.reload();};b.addEventListener('pointerdown',e=>e.stopPropagation());document.body.appendChild(b);}}).catch(()=>{});};
   setTimeout(chk,20000);setInterval(chk,5*60000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)setTimeout(chk,1500);});})();
