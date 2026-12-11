@@ -1049,7 +1049,8 @@ const TOWN={};
   const rock=(x,y,z,sx,sy,sz,ry)=>{const r=new T.Mesh(pick(RG),pick(RM));r.position.set(x,y,z);r.scale.set(sx,sy,sz);r.rotation.set(rand(-0.2,0.2),ry,rand(-0.2,0.2));sp.add(r);return r;};
   // 탕 안쪽 벽(돌 틈으로 비지 않게) + 물
   const inner=new T.Mesh(new T.CylinderGeometry(1.98,1.98,0.62,40,1,true),new T.MeshStandardMaterial({color:0x8fa7a4,roughness:1,side:T.DoubleSide}));inner.position.y=0.25;sp.add(inner);
-  const wMat=new T.MeshStandardMaterial({color:0xa9e0df,roughness:0.12,metalness:0.05,transparent:true,opacity:0.95,emissive:0x9fd8d6,emissiveIntensity:0.16});
+  // 온천물은 뽀얀 우윳빛 옥색(따뜻한 느낌), 낚시 호수는 맑은 파란색: 둘이 헷갈리지 않게
+  const wMat=new T.MeshStandardMaterial({color:0xd3ece0,roughness:0.3,metalness:0.02,transparent:true,opacity:0.97,emissive:0xf2dcc0,emissiveIntensity:0.22});
   const wt=new T.Mesh(new T.CircleGeometry(1.99,48),wMat);wt.rotation.x=-Math.PI/2;wt.position.y=TOWN.waterY;sp.add(wt);TOWN.springWater=wt;
   // 바깥 돌 테두리: 크고 작은 돌을 두 겹으로 촘촘히
   for(let i=0;i<30;i++){const an=i/30*6.283+rand(-0.04,0.04),r=2.18+rand(-0.05,0.08),w=rand(0.36,0.5);rock(Math.cos(an)*r,0.22,Math.sin(an)*r,w,rand(0.32,0.42),w*rand(0.75,0.95),-an);}
@@ -3672,6 +3673,10 @@ function designTown(){try{scene.updateMatrixWorld(true);
   for(const t of (TOWN.trees||[])){const o=t.o,bad=(x,z)=>(TOWN.lake&&TOWN.lake.c&&Math.hypot(x-TOWN.lake.c.x,z-TOWN.lake.c.z)<TOWN.lake.r+1.6)||TOWN_OBST.some(q=>q!==o&&q.r>0.3&&Math.hypot(q.x-x,q.z-z)<q.r+1.3)||PATH.some(q=>Math.hypot(q.x-x,q.z-z)<1.3)||Math.hypot(x-TX,z-TZ)>AREAS.town.r-1.5||Math.hypot(x-TX,z-TZ)<RE+3||(TOWN.pier&&[TOWN.pier.P0,TOWN.pier.P1].some(q=>Math.hypot(q.x-x,q.z-z)<4.5))||festKeepDoor(x,z);
     if(!bad(o.x,o.z))continue;let done=false;for(let r=1.5;r<12&&!done;r+=0.75)for(let k=0;k<16&&!done;k++){const a=k/16*Math.PI*2,x=o.x+Math.cos(a)*r,z=o.z+Math.sin(a)*r;if(!bad(x,z)){o.x=x;o.z=z;t.g.position.set(x-TX,0,z-TZ);done=true;}}
     if(!done){t.g.visible=false;o.r=0;}}
+  // 이름 표지판: '♨ 온천'은 탕 앞에, '🎣 낚시터'는 덱 입구에 (누르면 바로 그곳으로)
+  {const tagSign=(x,z,txt,kind)=>{const p=pushOut(V(x,0,z),0.5,'town');const gp=fancySign(scene,p.x,p.z,txt,kind,Math.atan2(TX-p.x,TZ-p.z));gp.traverse(o=>{if(o.isMesh){o.userData.kind=kind;interact.push(o);}});TOWN_OBST.push({x:p.x,z:p.z,r:0.35});};
+   const S=TOWN.spring;tagSign(S.x+2.6,S.z+2.9*SPK+0.6,'♨ 온천','spring');
+   if(TOWN.pier){const A0=TOWN.pier.P0,B0=TOWN.pier.P1,dx=A0.x-B0.x,dz=A0.z-B0.z,L=Math.hypot(dx,dz)||1;tagSign(A0.x+dx/L*0.9-dz/L*1.6,A0.z+dz/L*0.9+dx/L*1.6,'🎣 낚시터','pier');}}
   // 같은 자리에 겹쳐 놓인 벤치는 하나만 남겨요
   TOWN.benches.forEach((b,i)=>{if(b.off)return;if(TOWN.benches.some((o,j)=>j<i&&!o.off&&Math.hypot(o.x-b.x,o.z-b.z)<1.6)){b.off=true;b.g.visible=false;}});
   TOWN.benches=TOWN.benches.filter(b=>!b.off);
@@ -5620,7 +5625,7 @@ const GC_CODE='burnoutvillage';
 function gcEvent(name){try{if(window.goatcounter&&window.goatcounter.count)window.goatcounter.count({path:'놀이/'+name,title:name,event:true});}catch(e){}}
 const gcOnce=new Set();function gcDay(name){const k=name+dKey();if(gcOnce.has(k))return;gcOnce.add(k);gcEvent(name);}
 if(/github\.io$/.test(location.hostname)){const sc=document.createElement('script');sc.async=true;sc.src='https://gc.zgo.at/count.js';sc.dataset.goatcounter=`https://${GC_CODE}.goatcounter.com/count`;document.head.appendChild(sc);}
-const BUILD='20261211225208';
+const BUILD='20261211225626';
 // 새 버전이 올라오면 알려 주기 (홈 화면 앱이 예전 화면을 붙잡고 있을 때를 위해)
 (function(){if(location.hostname.indexOf('github.io')<0)return;let shown=false;const chk=()=>{if(shown||document.hidden)return;fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{const m=t.match(/const BUILD='([^']+)'/);if(m&&m[1]!==BUILD&&!shown){shown=true;const b=document.createElement('button');b.type='button';b.textContent='마을이 새로워졌어요 · 눌러서 새로고침';b.style.cssText='position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom,0px) + 18px);z-index:90;border:0;border-radius:22px;padding:12px 20px;background:#fffaf2;color:#6a5a4a;box-shadow:0 6px 18px rgba(60,50,80,.22);font:16px Gowun Dodum,Noto Sans KR,Apple SD Gothic Neo,system-ui,sans-serif';b.onclick=()=>{try{persist();}catch(e){}location.reload();};b.addEventListener('pointerdown',e=>e.stopPropagation());document.body.appendChild(b);}}).catch(()=>{});};
   setTimeout(chk,20000);setInterval(chk,5*60000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)setTimeout(chk,1500);});})();
