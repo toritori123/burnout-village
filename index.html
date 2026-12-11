@@ -453,7 +453,7 @@ html body .pop{z-index:60!important}
       <li><b>🧡 마음 쉼터</b>: 마음 연습을 혼자 해 볼 수 있는 조용한 곳이에요.</li>
       <li><b>🔔 정자</b>: 앉아 있으면 싱잉볼이 은은하게 울려요.</li>
       <li><b>🙋 사람과 주민</b>: 이름표가 하늘색이고 🙋 표시가 있으면 지금 접속한 실제 사람이에요. 흰 이름표는 마을 주민(안내 모아, 선생님들 포함)이에요.</li>
-      <li><b>🎪 축제</b>: 매일 낮 12시부터 30분, 밤 8시부터 20분 동안 모두의 마을에서 모두에게 함께 열려요. 그 시간엔 주민들도 다 축제에 가 있어요.</li></ul></details>
+      <li><b>🎪 축제</b>: 매일 낮 12시 30분부터 20분, 밤 9시부터 30분 동안 모두의 마을에서 모두에게 함께 열려요. 그 시간엔 주민들도 다 축제에 가 있어요.</li></ul></details>
     <details class="hp"><summary>🏕 캠핑장</summary><ul>
       <li>모닥불 곁에 앉아 친구들과 마시멜로를 굽거나, 바비큐를 함께 먹어요. 텐트에 들어가 쉴 수도 있어요.</li></ul></details>
     <details class="hp"><summary>📔 마음 기록 · 🌿 마음 돌봄</summary><ul>
@@ -3314,10 +3314,10 @@ function makeStage(){const g=new T.Group(),wd=clay(0xc9925e);const fl=new T.Mesh
   const sg=new T.Mesh(new T.PlaneGeometry(2.6,0.6),new T.MeshBasicMaterial({map:signTex('모두의 마을 축제','#6a4c8c')}));sg.position.set(0,2.5,-1.06);g.add(sg);
   for(const sx of[-1.9,1.9]){const p=cyl(0.06,0.06,2.8,clay(0xf2e6d6),8);p.position.set(sx,1.4,-1.1);g.add(p);}
   const spots=[];for(let i=0;i<3;i++){const L=new T.Mesh(new T.ConeGeometry(0.7,3,20,1,true),new T.MeshBasicMaterial({color:[0xff9ac2,0x9ad0ff,0xffe08a][i],transparent:true,opacity:0,depthWrite:false,blending:T.AdditiveBlending,side:T.DoubleSide}));L.position.set(-1.5+i*1.5,1.7,0.6);L.userData.noOcc=true;g.add(L);spots.push(L);}g.userData.spots=spots;return g;}
-const FEST_AT=20*60,FEST_LEN=20;
-// 축제는 하루 두 번: 낮 12시부터 30분, 밤 8시부터 20분 (한국 시간)
-const FEST_WIN=[{at:12*60,len:30,start:'낮 12시',end:'12시 30분'},{at:20*60,len:20,start:'밤 8시',end:'8시 20분'}];
-const FEST_WHEN='매일 낮 12시부터 30분, 밤 8시부터 20분';
+const FEST_AT=21*60,FEST_LEN=30;
+// 축제는 하루 두 번: 점심 12시 30분부터 20분, 밤 9시부터 30분 (한국 시간)
+const FEST_WIN=[{at:12*60+30,len:20,start:'낮 12시 반',end:'12시 50분'},{at:21*60,len:30,start:'밤 9시',end:'9시 30분'}];
+const FEST_WHEN='매일 낮 12시 30분부터 20분, 밤 9시부터 30분';
 function festCur(m=festMin()){return FEST_WIN.find(w=>m>=w.at&&m<w.at+w.len)||null;}
 function festNextWin(m=festMin()){return FEST_WIN.find(w=>w.at>m)||FEST_WIN[0];}
 function festEndTxt(){const w=festCur();return w?w.end:FEST_WIN[1].end;}
@@ -3521,7 +3521,7 @@ function burst(p){const hue=Math.random(),n=90+Math.random()*60|0,two=Math.rando
   // 타다다닥… 터진 뒤 반짝이며 타는 소리
   const cr=Math.random()<0.6;if(cr)for(let i=0;i<22;i++)setTimeout(()=>sfx((ac,t)=>nz(t,0.025,rand(2500,4200),3,rand(0.003,0.007))),500+dl*1000+i*rand(30,80));}
 function festTick(dt,t){const inT=inTown&&!indoor;if(fest.bar)fest.bar.style.display=fest.bar.dataset.on&&inT&&!craft.on&&!talking&&$('teaUI').classList.contains('hide')?'flex':'none';
-  // 축제는 매일 낮 12시부터 30분, 밤 8시부터 20분 동안(한국 시간), 모두에게 같은 시간에 열려요
+  // 축제는 매일 낮 12시 30분부터 20분, 밤 9시부터 30분 동안(한국 시간), 모두에게 같은 시간에 열려요
   if((fest._chk=(fest._chk||0)+dt)>3){fest._chk=0;const m=festMin(),open=festOpen();
     if(open&&!fest.on&&inT&&!warping)startFest(true);
     else if(!open&&fest.on){{const nx=festNextWin();toast(`🎪 축제는 여기까지! ${nx.at>m?'오늘 '+nx.start:'내일 '+nx.start}에 또 만나요`,3);}endFest();}
@@ -4709,7 +4709,7 @@ const TUT=[
   alt:()=>residents.some(r=>r.area===hero.area&&r.g.visible&&!r.inHouse)?null:{d:'지금은 주민들이 집 안에서 쉬고 있어요. 주민 집 문을 톡 누르면 똑똑 두드려서, 나오면 이야기할 수 있어요. 낮에는 동네를 돌아다니니 그때 톡 눌러 보세요.',btn:'알겠어요'}},
  {t:'메뉴',d:'오른쪽 위 ☰ 를 누르면 내 모습 꾸미기, 주민 만들기, 사진, 설정, 도움말이 있어요. 한번 열어 보세요.',glow:'menuBtn',ok:()=>panel.classList.contains('on')},
  {t:'모두의 마을 가기',d:'왼쪽 지도를 누르면 다른 사람들과 함께 노는 모두의 마을로 갈 수 있어요. 가 볼까요?',glow:'mapBtn',ok:()=>hero.area==='town'},
- {t:'모두의 마을',d:'♨ 온천, 🎣 낚시터, 싱잉볼 정자, 꽃집·요리교실·공방·마음정원이 있어요. 무엇이든 톡 누르면 해 볼 수 있어요. 하늘색 🙋 이름표는 지금 같이 접속한 사람이고, 흰 이름표는 마을 주민이에요. 매일 낮 12시(30분)와 밤 8시(20분)엔 축제가 열려요.',btn:'알겠어요'},
+ {t:'모두의 마을',d:'♨ 온천, 🎣 낚시터, 싱잉볼 정자, 꽃집·요리교실·공방·마음정원이 있어요. 무엇이든 톡 누르면 해 볼 수 있어요. 하늘색 🙋 이름표는 지금 같이 접속한 사람이고, 흰 이름표는 마을 주민이에요. 매일 낮 12시 반(20분)과 밤 9시(30분)엔 축제가 열려요.',btn:'알겠어요'},
  {t:'자동힐링',d:'화면을 한동안 안 만지면 내 캐릭터가 혼자 산책하고 쉬어요. 화면을 톡 누르면 다시 내가 움직여요. 이제 천천히 쉬다 가세요.',btn:'시작하기'}];
 const tut={on:false,i:0,s:{},iv:null};const breathOpen=()=>{try{const b=document.querySelector('#breathEl,.breath.on');return !!(b&&b.offsetParent);}catch(e){return false;}};
 function tutStart(n=0){if(tut.on)return;if((hero.task||hero.dest||talking||breathOpen())&&n<25){setTimeout(()=>tutStart(n+1),2000);return;}tut.on=true;tut.i=0;setAuto(false);let el=$('tutEl');if(!el){el=document.createElement('div');el.id='tutEl';document.body.appendChild(el);el.addEventListener('pointerdown',e=>e.stopPropagation());el.addEventListener('click',e=>{e.stopPropagation();const b=e.target.closest('button');if(!b)return;if(b.dataset.k==='skip')tutEnd();else tutNext();});}
@@ -5448,7 +5448,7 @@ function campAct(c){try{const taken=new Set(critters.filter(q=>q!==c&&q._campSea
   const free=campSeatOrder().filter(i=>!taken.has(i));
   if(free.length&&Math.random()<0.6){const si=pick(free);c._campSeat=si;campSit(c,si,rand(35,70),()=>{if(camp.fire&&Math.random()<0.5)c.say(pick(['불멍 최고','따뜻하다~','타닥타닥 소리 좋아']),2.4);});return;}
   const p=pushOut(V(CPX+rand(-6,6),0,CPZ+rand(1,9)),0.6,'camp');doAt(c,p.x,p.z,'stand',rand(4,9),{face:V(CPX,0,CPZ)});}catch(e){c.task={phase:'do',t:5,age:0};}}
-// 축제 시간(낮 12시~12시 30분, 밤 8시~8시 20분)엔 주민들이 동네를 떠나 모두의 마을 축제에 가 있어요. 끝나면 하나둘 돌아와요.
+// 축제 시간(낮 12시 30분~12시 50분, 밤 9시~9시 30분)엔 주민들이 동네를 떠나 모두의 마을 축제에 가 있어요. 끝나면 하나둘 돌아와요.
 // 축제 중 알림: 모두의 마을 밖에 있을 때 위쪽에 작게 떠 있고, 누르면 축제로 가요
 const festChip=(()=>{const b=document.createElement('button');b.type='button';b.id='festChip';b.style.cssText='position:fixed;right:14px;top:calc(env(safe-area-inset-top,0px) + 70px);z-index:6;display:none;align-items:center;gap:6px;padding:7px 13px;border-radius:999px;border:1px solid rgba(255,255,255,.7);background:rgba(255,246,232,.92);box-shadow:0 4px 14px rgba(60,60,110,.18);font:600 14px/1.2 inherit;color:#7a4e2c;-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)';
   b.addEventListener('pointerdown',e=>e.stopPropagation());b.onclick=()=>{if(inTown&&!indoor)return;(save.settings.mapMode||'walk')==='walk'?autoGo('town'):warp('town');};document.body.appendChild(b);return b;})();
@@ -5656,7 +5656,7 @@ const GC_CODE='burnoutvillage';
 function gcEvent(name){try{if(window.goatcounter&&window.goatcounter.count)window.goatcounter.count({path:'놀이/'+name,title:name,event:true});}catch(e){}}
 const gcOnce=new Set();function gcDay(name){const k=name+dKey();if(gcOnce.has(k))return;gcOnce.add(k);gcEvent(name);}
 if(/github\.io$/.test(location.hostname)){const sc=document.createElement('script');sc.async=true;sc.src='https://gc.zgo.at/count.js';sc.dataset.goatcounter=`https://${GC_CODE}.goatcounter.com/count`;document.head.appendChild(sc);}
-const BUILD='20261211233917';
+const BUILD='20261211234223';
 // 새 버전이 올라오면 알려 주기 (홈 화면 앱이 예전 화면을 붙잡고 있을 때를 위해)
 (function(){if(location.hostname.indexOf('github.io')<0)return;let shown=false;const chk=()=>{if(shown||document.hidden)return;fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{const m=t.match(/const BUILD='([^']+)'/);if(m&&m[1]!==BUILD&&!shown){shown=true;const b=document.createElement('button');b.type='button';b.textContent='마을이 새로워졌어요 · 눌러서 새로고침';b.style.cssText='position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom,0px) + 18px);z-index:90;border:0;border-radius:22px;padding:12px 20px;background:#fffaf2;color:#6a5a4a;box-shadow:0 6px 18px rgba(60,50,80,.22);font:16px Gowun Dodum,Noto Sans KR,Apple SD Gothic Neo,system-ui,sans-serif';b.onclick=()=>{try{persist();}catch(e){}location.reload();};b.addEventListener('pointerdown',e=>e.stopPropagation());document.body.appendChild(b);}}).catch(()=>{});};
   setTimeout(chk,20000);setInterval(chk,5*60000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)setTimeout(chk,1500);});})();
@@ -5809,7 +5809,7 @@ function heartLate(c){if(!LATE||LATE.c!==c||LATE.said)return false;LATE.said=tru
   talkUI(c.name,'이 시간에 왔네. 나도 잠이 안 와서 깨어 있었어.',[{t:'고마워',f:()=>{c.smileT=2;closeTalk();}}]);return true;}
 // 5) 축제 약속: 오후 5시~7시 55분에 한 명만 말하고, 축제 때 그 주민이 꼭 찾아와요 (안 와도 탓하지 않아요)
 function heartPromise(c){const m=festMin();if(HST.promise||m<17*60||m>=FEST_AT-5)return false;HST.promise={id:c.id,day:festDay(),met:false};hsSave();heartUse(c,'p-fest');
-  talkUI(c.name,'오늘 밤 8시에 축제 하는 거 알지? 거기서 만나자!',[{t:'응 좋아',f:()=>{c.smileT=2;closeTalk();}},{t:'갈 수 있으면 갈게',f:()=>talkUI(c.name,'응! 못 와도 괜찮아.',[{t:'응',f:closeTalk}])}]);return true;}
+  talkUI(c.name,'오늘 밤 9시에 축제 하는 거 알지? 거기서 만나자!',[{t:'응 좋아',f:()=>{c.smileT=2;closeTalk();}},{t:'갈 수 있으면 갈게',f:()=>talkUI(c.name,'응! 못 와도 괜찮아.',[{t:'응',f:closeTalk}])}]);return true;}
 function promiseTick(){const P=HST.promise;if(!P||P.met||!fest.on||!inTown||P.day!==festDay())return;const c=residents.find(q=>q.id===P.id);if(!c||c.area!=='town'||talking)return;
   P.met=true;hsSave();const hp=hero.g.position,cp=c.g.position,d=Math.hypot(hp.x-cp.x,hp.z-cp.z)||1;c.task=null;
   doAt(c,hp.x+(cp.x-hp.x)/d*1.2,hp.z+(cp.z-hp.z)/d*1.2,'stand',3,{face:hp.clone(),start:()=>{if(talking)return;talking=c;c.smileT=2.4;c.faceAt=hero.g.position.clone();hero.faceAt=c.g.position.clone();hero.smileT=1.6;talkUI(c.name,'왔구나! 약속 지켰네.',[{t:'응 왔어',f:()=>talkEnd(c,'헤헤 같이 보자')}]);}});}
