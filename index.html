@@ -3309,7 +3309,7 @@ function festMin(){const d=festKst();return d.getUTCHours()*60+d.getUTCMinutes()
 function festDay(){return festKst().toISOString().slice(0,10);}
 // 점검용: 주소 끝에 ?fest=on 을 붙이면 그 화면에서만 축제가 계속 열려 있어요 (다른 사람 화면엔 영향 없음)
 // 점검용: 지금은 축제가 항상 열려 있어요 (점검 끝나면 FEST_TEST=false 로 되돌리기). ?fest=off 로 끌 수 있어요
-const FEST_TEST=true;
+const FEST_TEST=false;
 const FEST_FORCE=(()=>{try{if(/[?&]fest=off\b/.test(location.search))return false;return FEST_TEST||/[?&]fest=on\b/.test(location.search);}catch(e){return FEST_TEST;}})();
 function festOpen(){if(FEST_FORCE)return true;const m=festMin();return m>=FEST_AT&&m<FEST_AT+FEST_LEN;}
 function festLeft(){const m=festMin();if(FEST_FORCE&&!(m>=FEST_AT&&m<FEST_AT+FEST_LEN))return 120;return Math.max(0,Math.ceil(FEST_AT+FEST_LEN-m));}
@@ -5613,7 +5613,7 @@ const GC_CODE='burnoutvillage';
 function gcEvent(name){try{if(window.goatcounter&&window.goatcounter.count)window.goatcounter.count({path:'놀이/'+name,title:name,event:true});}catch(e){}}
 const gcOnce=new Set();function gcDay(name){const k=name+dKey();if(gcOnce.has(k))return;gcOnce.add(k);gcEvent(name);}
 if(/github\.io$/.test(location.hostname)){const sc=document.createElement('script');sc.async=true;sc.src='https://gc.zgo.at/count.js';sc.dataset.goatcounter=`https://${GC_CODE}.goatcounter.com/count`;document.head.appendChild(sc);}
-const BUILD='20261210220709';
+const BUILD='20261211204202';
 // 새 버전이 올라오면 알려 주기 (홈 화면 앱이 예전 화면을 붙잡고 있을 때를 위해)
 (function(){if(location.hostname.indexOf('github.io')<0)return;let shown=false;const chk=()=>{if(shown||document.hidden)return;fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{const m=t.match(/const BUILD='([^']+)'/);if(m&&m[1]!==BUILD&&!shown){shown=true;const b=document.createElement('button');b.type='button';b.textContent='마을이 새로워졌어요 · 눌러서 새로고침';b.style.cssText='position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom,0px) + 18px);z-index:90;border:0;border-radius:22px;padding:12px 20px;background:#fffaf2;color:#6a5a4a;box-shadow:0 6px 18px rgba(60,50,80,.22);font:16px Gowun Dodum,Noto Sans KR,Apple SD Gothic Neo,system-ui,sans-serif';b.onclick=()=>{try{persist();}catch(e){}location.reload();};b.addEventListener('pointerdown',e=>e.stopPropagation());document.body.appendChild(b);}}).catch(()=>{});};
   setTimeout(chk,20000);setInterval(chk,5*60000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)setTimeout(chk,1500);});})();
