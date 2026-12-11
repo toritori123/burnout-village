@@ -5650,7 +5650,7 @@ const GC_CODE='burnoutvillage';
 function gcEvent(name){try{if(window.goatcounter&&window.goatcounter.count)window.goatcounter.count({path:'놀이/'+name,title:name,event:true});}catch(e){}}
 const gcOnce=new Set();function gcDay(name){const k=name+dKey();if(gcOnce.has(k))return;gcOnce.add(k);gcEvent(name);}
 if(/github\.io$/.test(location.hostname)){const sc=document.createElement('script');sc.async=true;sc.src='https://gc.zgo.at/count.js';sc.dataset.goatcounter=`https://${GC_CODE}.goatcounter.com/count`;document.head.appendChild(sc);}
-const BUILD='20261211233212';
+const BUILD='20261211233448';
 // 새 버전이 올라오면 알려 주기 (홈 화면 앱이 예전 화면을 붙잡고 있을 때를 위해)
 (function(){if(location.hostname.indexOf('github.io')<0)return;let shown=false;const chk=()=>{if(shown||document.hidden)return;fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{const m=t.match(/const BUILD='([^']+)'/);if(m&&m[1]!==BUILD&&!shown){shown=true;const b=document.createElement('button');b.type='button';b.textContent='마을이 새로워졌어요 · 눌러서 새로고침';b.style.cssText='position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom,0px) + 18px);z-index:90;border:0;border-radius:22px;padding:12px 20px;background:#fffaf2;color:#6a5a4a;box-shadow:0 6px 18px rgba(60,50,80,.22);font:16px Gowun Dodum,Noto Sans KR,Apple SD Gothic Neo,system-ui,sans-serif';b.onclick=()=>{try{persist();}catch(e){}location.reload();};b.addEventListener('pointerdown',e=>e.stopPropagation());document.body.appendChild(b);}}).catch(()=>{});};
   setTimeout(chk,20000);setInterval(chk,5*60000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)setTimeout(chk,1500);});})();
@@ -5677,15 +5677,23 @@ const REACT={'딱히 없어':'그렇구나~ 그럴 수도 있지!','차는 별�
 // ───── 대화창 얼굴: 말 거는 주민의 실제 얼굴을 작은 사진처럼 찍어서 동그라미 안에 ─────
 const PORT={r:null,sc:null,cam:null,cache:{}};
 function portraitURL(c){try{if(!c||!c.g)return null;const key=(c.id||c.name)+'|'+(c.look?c.look.kind+c.look.color:'')+'|'+(c.wearMat?1:0);if(PORT.cache[key])return PORT.cache[key];
-  if(!PORT.r){PORT.r=new T.WebGLRenderer({antialias:true,alpha:true,preserveDrawingBuffer:true});PORT.r.setPixelRatio(1);PORT.r.setSize(192,192);PORT.r.outputEncoding=renderer.outputEncoding;PORT.r.toneMapping=renderer.toneMapping;PORT.r.toneMappingExposure=renderer.toneMappingExposure;
-    PORT.sc=new T.Scene();PORT.sc.add(new T.HemisphereLight(0xfff6ea,0xc9b8a6,0.72));const d=new T.DirectionalLight(0xfff4e6,0.5);d.position.set(1.4,2.2,3);PORT.sc.add(d);PORT.cam=new T.PerspectiveCamera(26,1,0.1,50);}
-  const ud=[];c.g.traverse(o=>{ud.push([o,o.userData]);o.userData={};});let g;try{g=c.g.clone(true);}finally{ud.forEach(([o,u])=>o.userData=u);}g.position.set(0,0,0);g.rotation.set(0,0,0);g.scale.setScalar(1);g.traverse(o=>{if(o.isSprite||o.userData&&o.userData.noPort)o.visible=false;});
+  // 얼굴 사진은 화면에 쓰는 그 렌더러로 작은 그림판에 그려서 만들어요 (휴대폰에 따라 3D 그림판을 하나 더 만들지 못해 얼굴이 비던 문제)
+  if(!PORT.sc){PORT.sc=new T.Scene();PORT.sc.add(new T.HemisphereLight(0xfff6ea,0xc9b8a6,0.72));const d=new T.DirectionalLight(0xfff4e6,0.5);d.position.set(1.4,2.2,3);PORT.sc.add(d);PORT.cam=new T.PerspectiveCamera(26,1,0.1,50);
+}
+  if(!PORT.rt){PORT.rt=new T.WebGLRenderTarget(192,192,{format:T.RGBAFormat});PORT.cv=document.createElement('canvas');PORT.cv.width=PORT.cv.height=192;}PORT.cam.aspect=1;PORT.cam.fov=26;PORT.cam.updateProjectionMatrix();
+  const ud=[];c.g.traverse(o=>{ud.push([o,o.userData]);o.userData={};});let g;try{g=c.g.clone(true);}finally{ud.forEach(([o,u])=>o.userData=u);}g.position.set(0,0,0);g.rotation.set(0,0,0);g.scale.setScalar(1);g.visible=true;g.traverse(o=>{if(o.isSprite||o.userData&&o.userData.noPort)o.visible=false;});
   PORT.sc.add(g);g.updateMatrixWorld(true);c.g.updateMatrixWorld(true);const hp=c.head?c.g.worldToLocal(c.head.getWorldPosition(new T.Vector3())):new T.Vector3(0,1.75,0);const hy=hp.y-0.02;
-  PORT.cam.position.set(hp.x+0.38,hy+0.28,hp.z+4.9);PORT.cam.lookAt(hp.x,hy+0.04,hp.z);PORT.r.render(PORT.sc,PORT.cam);const url=PORT.r.domElement.toDataURL('image/png');PORT.sc.remove(g);
-  PORT.cache[key]=url;portRelease();return url;}catch(e){portRelease();return null;}}
+  PORT.cam.position.set(hp.x+0.38,hy+0.28,hp.z+4.9);PORT.cam.lookAt(hp.x,hy+0.04,hp.z);
+  const prevT=renderer.getRenderTarget(),prevC=new T.Color();renderer.getClearColor(prevC);const prevA=renderer.getClearAlpha();
+  renderer.setRenderTarget(PORT.rt);renderer.setClearColor(0x000000,0);renderer.clear();renderer.render(PORT.sc,PORT.cam);
+  const px=new Uint8Array(192*192*4);renderer.readRenderTargetPixels(PORT.rt,0,0,192,192,px);renderer.setRenderTarget(prevT);renderer.setClearColor(prevC,prevA);PORT.sc.remove(g);
+  const ctx=PORT.cv.getContext('2d'),img=ctx.createImageData(192,192);for(let y=0;y<192;y++){img.data.set(px.subarray((191-y)*768,(192-y)*768),y*768);}
+  let any=0;for(let i=3;i<px.length;i+=4*97)if(px[i]>0){any=1;break;}if(!any)return null;
+  ctx.putImageData(img,0,0);const url=PORT.cv.toDataURL('image/png');PORT.cache[key]=url;return url;}catch(e){return null;}}
 let portRelT=null;function portRelease(){clearTimeout(portRelT);portRelT=setTimeout(()=>{try{if(PORT.r){PORT.r.forceContextLoss();PORT.r.dispose();PORT.r=null;}}catch(e){PORT.r=null;}},1500);}
 function talkFace(name){const n=String(name);const c=critters.find(q=>q!==hero&&(q.name===n||n.includes(q.name)||(q.name&&q.name.includes(n))));return c||null;}
-function talkUI(name,text,opts){{const pc=residents.find(r=>r.name===name);if(pc)text=polOf(pc)?pol(text):nickify(text);}$('talkName').textContent=name;$('talkText').textContent=noEmo(text);{const nm=String(name).split(' ').pop(),r=(save.residents||[]).find(q=>q.name===nm||String(name).includes(q.name)),c=r&&r.color||'#f1d7bd';const cr=talkFace(name),url=cr&&portraitURL(cr),av=$('talkAv');av.style.setProperty('--avc',(cr&&cr.look&&cr.look.color)||c);if(url){av.style.background='';av.style.backgroundImage=`url(${url})`;av.classList.add('face');}else{av.classList.remove('face');av.style.backgroundImage='';av.style.background=`radial-gradient(circle at 35% 30%,#fff 0 18%,${c} 19%)`;}}
+function talkUI(name,text,opts){{const pc=residents.find(r=>r.name===name);if(pc)text=polOf(pc)?pol(text):nickify(text);}$('talkName').textContent=name;$('talkText').textContent=noEmo(text);{const nm=String(name).split(' ').pop(),r=(save.residents||[]).find(q=>q.name===nm||String(name).includes(q.name)),c=r&&r.color||'#f1d7bd';const cr=talkFace(name),url=cr&&portraitURL(cr),av=$('talkAv');av.style.setProperty('--avc',(cr&&cr.look&&cr.look.color)||c);if(url){av.style.background='';av.style.backgroundImage=`url(${url})`;av.classList.add('face');}else{av.classList.remove('face');av.style.backgroundImage='';av.style.background=`radial-gradient(circle at 35% 30%,#fff 0 18%,${c} 19%)`;}
+  av.textContent=url?'':({rabbit:'🐰',cat:'🐱',dog:'🐶',bear:'🐻'})[cr&&cr.look&&cr.look.kind]||'';av.style.display=url||av.textContent?'':'';av.style.textAlign='center';av.style.lineHeight=av.offsetHeight?av.offsetHeight+'px':'36px';av.style.fontSize='22px';}
   $('talkOpts').innerHTML=opts.map((o,i)=>`<button class="chip${o.icon?' ico':''}${optDir(o.t)}" type="button" data-o="${i}">${o.icon||''}${esc(noEmo(o.t)||o.t)}</button>`).join('');
   $('talkOpts').className=opts.length>2?'oList':'oPill';$('talkOpts').onclick=e=>{const b=e.target.closest('button');if(!b)return;const o=opts[+b.dataset.o];o.f&&o.f();};
   $('talk').classList.remove('hide');}
