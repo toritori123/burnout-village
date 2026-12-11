@@ -5650,7 +5650,7 @@ const GC_CODE='burnoutvillage';
 function gcEvent(name){try{if(window.goatcounter&&window.goatcounter.count)window.goatcounter.count({path:'놀이/'+name,title:name,event:true});}catch(e){}}
 const gcOnce=new Set();function gcDay(name){const k=name+dKey();if(gcOnce.has(k))return;gcOnce.add(k);gcEvent(name);}
 if(/github\.io$/.test(location.hostname)){const sc=document.createElement('script');sc.async=true;sc.src='https://gc.zgo.at/count.js';sc.dataset.goatcounter=`https://${GC_CODE}.goatcounter.com/count`;document.head.appendChild(sc);}
-const BUILD='20261211233448';
+const BUILD='20261211233644';
 // 새 버전이 올라오면 알려 주기 (홈 화면 앱이 예전 화면을 붙잡고 있을 때를 위해)
 (function(){if(location.hostname.indexOf('github.io')<0)return;let shown=false;const chk=()=>{if(shown||document.hidden)return;fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{const m=t.match(/const BUILD='([^']+)'/);if(m&&m[1]!==BUILD&&!shown){shown=true;const b=document.createElement('button');b.type='button';b.textContent='마을이 새로워졌어요 · 눌러서 새로고침';b.style.cssText='position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom,0px) + 18px);z-index:90;border:0;border-radius:22px;padding:12px 20px;background:#fffaf2;color:#6a5a4a;box-shadow:0 6px 18px rgba(60,50,80,.22);font:16px Gowun Dodum,Noto Sans KR,Apple SD Gothic Neo,system-ui,sans-serif';b.onclick=()=>{try{persist();}catch(e){}location.reload();};b.addEventListener('pointerdown',e=>e.stopPropagation());document.body.appendChild(b);}}).catch(()=>{});};
   setTimeout(chk,20000);setInterval(chk,5*60000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)setTimeout(chk,1500);});})();
@@ -5690,9 +5690,29 @@ function portraitURL(c){try{if(!c||!c.g)return null;const key=(c.id||c.name)+'|'
   const ctx=PORT.cv.getContext('2d'),img=ctx.createImageData(192,192);for(let y=0;y<192;y++){img.data.set(px.subarray((191-y)*768,(192-y)*768),y*768);}
   let any=0;for(let i=3;i<px.length;i+=4*97)if(px[i]>0){any=1;break;}if(!any)return null;
   ctx.putImageData(img,0,0);const url=PORT.cv.toDataURL('image/png');PORT.cache[key]=url;return url;}catch(e){return null;}}
+// 3D로 얼굴을 못 그리는 휴대폰에서도 반드시 그 주민 얼굴이 나오게: 동물 종류·몸 색깔·모자까지 2D로 직접 그려요
+function face2D(c){try{const k=(c.look&&c.look.kind)||'bear',col=(c.look&&c.look.color)||'#f3e6d6',key='2d|'+k+col+(c.isTeacher?'t':'')+(c.isChef?'c':'')+(c.isGuide?'g':'');if(PORT.cache[key])return PORT.cache[key];
+  const cv=document.createElement('canvas');cv.width=cv.height=192;const g=cv.getContext('2d');const sh=(hex,f)=>{const n=parseInt(hex.slice(1),16);let r=n>>16,gg=n>>8&255,b=n&255;r=Math.round(r*f);gg=Math.round(gg*f);b=Math.round(b*f);return `rgb(${Math.min(255,r)},${Math.min(255,gg)},${Math.min(255,b)})`;};
+  const cx=96,cy=112,R=58;g.lineJoin='round';g.translate(96,104);g.scale(0.94,0.94);g.translate(-96,-100);
+  const blob=(x,y,rx,ry,fill,rot=0)=>{g.save();g.translate(x,y);g.rotate(rot);g.beginPath();g.ellipse(0,0,rx,ry,0,0,Math.PI*2);g.fillStyle=fill;g.fill();g.restore();};
+  // 귀
+  if(k==='rabbit'){blob(cx-22,cy-70,13,38,col,-0.12);blob(cx+22,cy-70,13,38,col,0.12);blob(cx-22,cy-66,6,26,'#f7c6cf',-0.12);blob(cx+22,cy-66,6,26,'#f7c6cf',0.12);}
+  else if(k==='cat'){for(const s of[-1,1]){g.beginPath();g.moveTo(cx+s*18,cy-44);g.lineTo(cx+s*46,cy-76);g.lineTo(cx+s*52,cy-30);g.closePath();g.fillStyle=col;g.fill();g.beginPath();g.moveTo(cx+s*26,cy-44);g.lineTo(cx+s*43,cy-64);g.lineTo(cx+s*46,cy-38);g.closePath();g.fillStyle='#f7c6cf';g.fill();}}
+  else if(k==='bear'){blob(cx-42,cy-44,17,17,col);blob(cx+42,cy-44,17,17,col);blob(cx-42,cy-44,9,9,sh(col,0.88));blob(cx+42,cy-44,9,9,sh(col,0.88));}
+  // 머리
+  const gr=g.createRadialGradient(cx-18,cy-22,8,cx,cy,R+6);gr.addColorStop(0,'#ffffff');gr.addColorStop(0.45,col);gr.addColorStop(1,sh(col,0.97));blob(cx,cy,R+4,R-2,gr);
+  if(k==='dog'){blob(cx-52,cy-6,16,30,sh(col,0.86),0.35);blob(cx+52,cy-6,16,30,sh(col,0.86),-0.35);}
+  // 눈·볼·코·입
+  blob(cx-21,cy+2,6.5,7.5,'#2b2622');blob(cx+21,cy+2,6.5,7.5,'#2b2622');blob(cx-19,cy-1,2.2,2.2,'#fff');blob(cx+23,cy-1,2.2,2.2,'#fff');
+  g.globalAlpha=0.55;blob(cx-36,cy+18,10,6,'#f59aa8');blob(cx+36,cy+18,10,6,'#f59aa8');g.globalAlpha=1;
+  blob(cx,cy+14,4.2,3.2,'#6b4a3e');g.beginPath();g.strokeStyle='#6b4a3e';g.lineWidth=2.4;g.arc(cx-5,cy+18,5,0.1*Math.PI,0.9*Math.PI);g.stroke();g.beginPath();g.arc(cx+5,cy+18,5,0.1*Math.PI,0.9*Math.PI);g.stroke();
+  // 모자: 공방 선생님 베레모, 요리 선생님 요리사 모자
+  if(c.isTeacher){blob(cx+6,cy-52,46,16,'#b46a8c',-0.12);blob(cx+20,cy-66,6,6,'#b46a8c');}
+  if(c.isChef){g.shadowColor='rgba(120,100,80,.35)';g.shadowBlur=6;blob(cx-18,cy-74,18,16,'#fff');blob(cx+18,cy-74,18,16,'#fff');blob(cx,cy-82,20,18,'#fff');g.fillStyle='#ffffff';g.fillRect(cx-30,cy-66,60,20);g.shadowBlur=0;}
+  const url=cv.toDataURL('image/png');PORT.cache[key]=url;return url;}catch(e){return null;}}
 let portRelT=null;function portRelease(){clearTimeout(portRelT);portRelT=setTimeout(()=>{try{if(PORT.r){PORT.r.forceContextLoss();PORT.r.dispose();PORT.r=null;}}catch(e){PORT.r=null;}},1500);}
 function talkFace(name){const n=String(name);const c=critters.find(q=>q!==hero&&(q.name===n||n.includes(q.name)||(q.name&&q.name.includes(n))));return c||null;}
-function talkUI(name,text,opts){{const pc=residents.find(r=>r.name===name);if(pc)text=polOf(pc)?pol(text):nickify(text);}$('talkName').textContent=name;$('talkText').textContent=noEmo(text);{const nm=String(name).split(' ').pop(),r=(save.residents||[]).find(q=>q.name===nm||String(name).includes(q.name)),c=r&&r.color||'#f1d7bd';const cr=talkFace(name),url=cr&&portraitURL(cr),av=$('talkAv');av.style.setProperty('--avc',(cr&&cr.look&&cr.look.color)||c);if(url){av.style.background='';av.style.backgroundImage=`url(${url})`;av.classList.add('face');}else{av.classList.remove('face');av.style.backgroundImage='';av.style.background=`radial-gradient(circle at 35% 30%,#fff 0 18%,${c} 19%)`;}
+function talkUI(name,text,opts){{const pc=residents.find(r=>r.name===name);if(pc)text=polOf(pc)?pol(text):nickify(text);}$('talkName').textContent=name;$('talkText').textContent=noEmo(text);{const nm=String(name).split(' ').pop(),r=(save.residents||[]).find(q=>q.name===nm||String(name).includes(q.name)),c=r&&r.color||'#f1d7bd';const cr=talkFace(name),url=cr&&(portraitURL(cr)||face2D(cr)),av=$('talkAv');av.style.setProperty('--avc',(cr&&cr.look&&cr.look.color)||c);if(url){av.style.background='';av.style.backgroundImage=`url(${url})`;av.classList.add('face');}else{av.classList.remove('face');av.style.backgroundImage='';av.style.background=`radial-gradient(circle at 35% 30%,#fff 0 18%,${c} 19%)`;}
   av.textContent=url?'':({rabbit:'🐰',cat:'🐱',dog:'🐶',bear:'🐻'})[cr&&cr.look&&cr.look.kind]||'';av.style.display=url||av.textContent?'':'';av.style.textAlign='center';av.style.lineHeight=av.offsetHeight?av.offsetHeight+'px':'36px';av.style.fontSize='22px';}
   $('talkOpts').innerHTML=opts.map((o,i)=>`<button class="chip${o.icon?' ico':''}${optDir(o.t)}" type="button" data-o="${i}">${o.icon||''}${esc(noEmo(o.t)||o.t)}</button>`).join('');
   $('talkOpts').className=opts.length>2?'oList':'oPill';$('talkOpts').onclick=e=>{const b=e.target.closest('button');if(!b)return;const o=opts[+b.dataset.o];o.f&&o.f();};
