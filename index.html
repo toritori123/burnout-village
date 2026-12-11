@@ -4954,8 +4954,8 @@ function xmasDeco(dt){const X=xmas,d=nowD(),day=d.getMonth()===0?31:d.getDate(),
 // ───── 놀이 화면: 별자리 만들기 (점수 없음. 별을 이어 나만의 별자리를 그리고 이름을 붙이면 마을 밤하늘에 걸림) ─────
 var play={on:false,stars:[],lines:[],cur:-1,anim:[],t:0,shoot:[],phase:'draw',name:'',drag:null,ptr:null,glowT:0};
 const STAR_KEY='bv-stars';
-function starsLoad(){try{const a=JSON.parse(localStorage.getItem(STAR_KEY)||'[]');return Array.isArray(a)?a.filter(c=>c&&Array.isArray(c.p)&&Array.isArray(c.l)).slice(-8):[];}catch(e){return[];}}
-function starsSave(a){try{localStorage.setItem(STAR_KEY,JSON.stringify(a.slice(-8)));}catch(e){}}
+function starsLoad(){try{const a=JSON.parse(localStorage.getItem(STAR_KEY)||'[]');return Array.isArray(a)?a.filter(c=>c&&Array.isArray(c.p)&&Array.isArray(c.l)).slice(-60):[];}catch(e){return[];}}
+function starsSave(a){try{localStorage.setItem(STAR_KEY,JSON.stringify(a.slice(-60)));}catch(e){}}
 const playEl=document.createElement('div');playEl.id='play';
 playEl.style.cssText='position:fixed;inset:0;z-index:40;display:none;background:#0c1330;touch-action:none;user-select:none;-webkit-user-select:none';
 playEl.innerHTML=`<canvas id="playCv" style="position:absolute;inset:0;width:100%;height:100%"></canvas>
@@ -5317,7 +5317,7 @@ addEventListener('resize',()=>{if(play.on){const old=[PLW,PLH];pResize();if(play
 // 마을 밤하늘에 내 별자리 걸기
 let CONST_G=null;
 function skyConstBuild(){if(CONST_G){skyG.remove(CONST_G);CONST_G.traverse(o=>{if(o.geometry)o.geometry.dispose();});}CONST_G=new T.Group();CONST_G.renderOrder=-9;skyG.add(CONST_G);
-  const A=starsLoad();A.forEach((c,ci)=>{const az=ci*0.79+0.35,el=0.5+((ci*37)%5)*0.06,span=0.42;
+  const A=starsLoad().slice(-8);A.forEach((c,ci)=>{const az=ci*0.79+0.35,el=0.5+((ci*37)%5)*0.06,span=0.42;
     const dir=(u,v)=>{const a=az+(u-0.5)*span,e=el-(v-0.5)*span*0.8;return V(Math.sin(a)*Math.cos(e),Math.sin(e),-Math.cos(a)*Math.cos(e)).multiplyScalar(60);};
     const lp=[];c.l.forEach(([a,b])=>{const A2=c.p[a],B2=c.p[b];if(!A2||!B2)return;lp.push(dir(A2[0],A2[1]),dir(B2[0],B2[1]));});
     const ln=new T.LineSegments(new T.BufferGeometry().setFromPoints(lp),new T.LineBasicMaterial({color:0xb9c8ff,transparent:true,opacity:0.32,depthWrite:false,fog:false}));ln.renderOrder=-9;CONST_G.add(ln);
@@ -5656,7 +5656,7 @@ const GC_CODE='burnoutvillage';
 function gcEvent(name){try{if(window.goatcounter&&window.goatcounter.count)window.goatcounter.count({path:'놀이/'+name,title:name,event:true});}catch(e){}}
 const gcOnce=new Set();function gcDay(name){const k=name+dKey();if(gcOnce.has(k))return;gcOnce.add(k);gcEvent(name);}
 if(/github\.io$/.test(location.hostname)){const sc=document.createElement('script');sc.async=true;sc.src='https://gc.zgo.at/count.js';sc.dataset.goatcounter=`https://${GC_CODE}.goatcounter.com/count`;document.head.appendChild(sc);}
-const BUILD='20261211234223';
+const BUILD='20261211234257';
 // 새 버전이 올라오면 알려 주기 (홈 화면 앱이 예전 화면을 붙잡고 있을 때를 위해)
 (function(){if(location.hostname.indexOf('github.io')<0)return;let shown=false;const chk=()=>{if(shown||document.hidden)return;fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{const m=t.match(/const BUILD='([^']+)'/);if(m&&m[1]!==BUILD&&!shown){shown=true;const b=document.createElement('button');b.type='button';b.textContent='마을이 새로워졌어요 · 눌러서 새로고침';b.style.cssText='position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom,0px) + 18px);z-index:90;border:0;border-radius:22px;padding:12px 20px;background:#fffaf2;color:#6a5a4a;box-shadow:0 6px 18px rgba(60,50,80,.22);font:16px Gowun Dodum,Noto Sans KR,Apple SD Gothic Neo,system-ui,sans-serif';b.onclick=()=>{try{persist();}catch(e){}location.reload();};b.addEventListener('pointerdown',e=>e.stopPropagation());document.body.appendChild(b);}}).catch(()=>{});};
   setTimeout(chk,20000);setInterval(chk,5*60000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)setTimeout(chk,1500);});})();
