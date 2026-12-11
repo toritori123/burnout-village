@@ -1830,7 +1830,7 @@ function heroMul(c){let m=(save.settings.spd||1.3);if(c.ai)return m*0.85;if(c.ru
 let downT=0,lastTapT=0,lastTapP=null,holdP=null;
 function holdRunTick(){if(craft.on||tea.on||deco.on||pts.size!==1||dragged||multi||shakeTree||hero.seat||hero.inBed||talking)return;if(performance.now()-downT<380)return;
   const q=[...pts.values()][0];ndc.set(q.x/innerWidth*2-1,-(q.y/innerHeight)*2+1);ray.setFromCamera(ndc,camera);const p=V();if(!ray.ray.intersectPlane(ground,p))return;pushOut(p,0.45,hero.area);
-  if(!holdP||Math.hypot(holdP.x-p.x,holdP.z-p.z)>0.6||!hero.dest){holdP=p;hero.task=null;hero.speed=hero.baseSpeed;hero.run=true;hero.go(p.x,p.z,()=>{hero.run=false;});if(!hero._rs){hero._rs=1;hero.say('다다다다~',1.2);}}}
+  if(!holdP||Math.hypot(holdP.x-p.x,holdP.z-p.z)>0.6||!hero.dest){holdP=p;hero.task=null;hero.speed=hero.baseSpeed;hero.run=true;hero._runT=performance.now();hero.go(p.x,p.z,()=>{hero.run=false;});if(!hero._rs){hero._rs=1;hero.say('다다다다~',1.2);}}}
 function doAt(c,x,z,pose,dur,o={}){c.isHero&&!o.keepRun&&(c.run=false);
   const task={phase:'go',t:dur,age:0,end:o.end,ng:!!o.patient,tx:x,tz:z};c.task=task;c.speed=o.speed||c.baseSpeed*(c.isHero&&c.ai?0.75:1);
   const arrive=()=>{if(c.task!==task)return;task.phase='do';c.pose=pose;c.faceAt=o.face||null;if(o.line)c.say(o.line,2.6);o.start&&o.start();};
@@ -2170,7 +2170,7 @@ cv.addEventListener('pointerup',e=>{if(snowF.on||craft.on||tea.on||deco.grab)pts
   }
   const p=V();if(!ray.ray.intersectPlane(ground,p))return;
   pushOut(p,0.45,hero.area);const now=performance.now();if(holdP){holdP=null;return;}const dbl=lastTapP&&now-lastTapT<380&&Math.hypot(lastTapP.x-p.x,lastTapP.z-p.z)<2.5;lastTapT=now;lastTapP=p.clone();
-  sayWin=0;hero.task=null;hero.speed=hero.baseSpeed;hero.run=dbl;hero.go(p.x,p.z,()=>{hero.run=false;});ripple(p.x,p.z);
+  sayWin=0;hero.task=null;hero.speed=hero.baseSpeed;hero.run=dbl;if(dbl)hero._runT=performance.now();hero.go(p.x,p.z,()=>{hero.run=false;});ripple(p.x,p.z);
 });
 
 // ───── 화병 ─────
@@ -4695,19 +4695,22 @@ function onbMood(c,m){const t=today().t;if(!t.mood){t.mood=m[0];putToday(t);}con
 function onbEnd(c){closeTalk();talking=null;ONB.done=true;onbSave(ONB);c.smileT=2;if(!ONB.tut)setTimeout(()=>tutStart(),1200);}
 // ───── 처음 온 사람을 위한 사용법: 직접 해 보면 다음으로 넘어가는 짧은 안내 (언제든 건너뛰기, 도움말에서 다시 보기) ─────
 const TUT=[
- {t:'걸어 보기',d:'가고 싶은 땅을 톡 눌러 보세요. 꾹 누르거나 두 번 톡톡 누르면 달려가요.',init:s=>{s.p=hero.g.position.clone();},ok:s=>hero.g.position.distanceTo(s.p)>2.5},
- {t:'둘러보기',d:'화면을 손가락으로 끌면 빙 둘러보고, 두 손가락을 벌리면 가까이 볼 수 있어요.',init:s=>{s.y=yaw;s.d=dist;},ok:s=>Math.abs(yaw-s.y)>0.6||Math.abs(dist-s.d)>1.5},
- {t:'주민과 이야기하기',d:'동네 주민을 톡 누르면 이야기할 수 있어요. 가까운 주민을 눌러 보세요.',ok:()=>!!talking&&!talking.isPeer},
+ {t:'👆 톡 — 걷기',d:'가고 싶은 땅을 손가락으로 한 번 톡 눌러 보세요. 누른 곳으로 걸어가요.',init:s=>{s.p=hero.g.position.clone();},ok:s=>hero.g.position.distanceTo(s.p)>2},
+ {t:'👆👆 톡톡 · 꾹 — 달리기',d:'이번엔 땅을 빠르게 두 번 톡톡 누르거나, 꾹 누르고 있어 보세요. 그쪽으로 달려가요.',init:s=>{s.t=performance.now();},ok:s=>(hero._runT||0)>s.t},
+ {t:'👉 끌기 — 둘러보기',d:'화면을 한 손가락으로 누른 채 옆으로 끌어 보세요. 빙 둘러볼 수 있어요.',init:s=>{s.y=yaw;},ok:s=>Math.abs(yaw-s.y)>0.6},
+ {t:'🤏 두 손가락 — 확대',d:'두 손가락으로 화면을 벌리면 가까이, 오므리면 멀리 볼 수 있어요. 해 보세요.',init:s=>{s.d=dist;},ok:s=>Math.abs(dist-s.d)>1.5},
+ {t:'주민과 이야기하기',d:'동네 주민을 톡 누르면 이야기할 수 있어요. 가까운 주민을 눌러 보세요.',ok:()=>!!talking&&!talking.isPeer,
+  alt:()=>residents.some(r=>r.area===hero.area&&r.g.visible&&!r.inHouse)?null:{d:'지금은 주민들이 집 안에서 쉬고 있어요. 주민 집 문을 톡 누르면 똑똑 두드려서, 나오면 이야기할 수 있어요. 낮에는 동네를 돌아다니니 그때 톡 눌러 보세요.',btn:'알겠어요'}},
  {t:'메뉴',d:'오른쪽 위 ☰ 를 누르면 내 모습 꾸미기, 주민 만들기, 사진, 설정, 도움말이 있어요. 한번 열어 보세요.',glow:'menuBtn',ok:()=>panel.classList.contains('on')},
  {t:'모두의 마을 가기',d:'왼쪽 지도를 누르면 다른 사람들과 함께 노는 모두의 마을로 갈 수 있어요. 가 볼까요?',glow:'mapBtn',ok:()=>hero.area==='town'},
  {t:'모두의 마을',d:'♨ 온천, 🎣 낚시터, 싱잉볼 정자, 꽃집·요리교실·공방·마음정원이 있어요. 무엇이든 톡 누르면 해 볼 수 있어요. 하늘색 🙋 이름표는 지금 같이 접속한 사람이고, 흰 이름표는 마을 주민이에요. 매일 밤 8시엔 20분 동안 축제가 열려요.',btn:'알겠어요'},
  {t:'자동힐링',d:'화면을 한동안 안 만지면 내 캐릭터가 혼자 산책하고 쉬어요. 화면을 톡 누르면 다시 내가 움직여요. 이제 천천히 쉬다 가세요.',btn:'시작하기'}];
 const tut={on:false,i:0,s:{},iv:null};const breathOpen=()=>{try{const b=document.querySelector('#breathEl,.breath.on');return !!(b&&b.offsetParent);}catch(e){return false;}};
 function tutStart(n=0){if(tut.on)return;if((hero.task||hero.dest||talking||breathOpen())&&n<25){setTimeout(()=>tutStart(n+1),2000);return;}tut.on=true;tut.i=0;setAuto(false);let el=$('tutEl');if(!el){el=document.createElement('div');el.id='tutEl';document.body.appendChild(el);el.addEventListener('pointerdown',e=>e.stopPropagation());el.addEventListener('click',e=>{e.stopPropagation();const b=e.target.closest('button');if(!b)return;if(b.dataset.k==='skip')tutEnd();else tutNext();});}
-  tutShow();clearInterval(tut.iv);tut.iv=setInterval(()=>{if(!tut.on)return;idle=0;const st=TUT[tut.i];if(st&&st.ok&&st.ok(tut.s)){tutNext(true);}},300);}
+  tutShow();clearInterval(tut.iv);tut.iv=setInterval(()=>{if(!tut.on)return;idle=0;const st=TUT[tut.i];if(st&&st.ok&&(tut.s.alt?(!!talking&&!talking.isPeer):st.ok(tut.s))){tutNext(true);}},300);}
 function tutShow(){const st=TUT[tut.i],el=$('tutEl');if(!st||!el)return;document.querySelectorAll('.tut-glow').forEach(e=>e.classList.remove('tut-glow'));if(st.glow&&$(st.glow))$(st.glow).classList.add('tut-glow');
-  tut.s={};st.init&&st.init(tut.s);
-  el.innerHTML=`<div class="tt">${st.t}<small>${tut.i+1} / ${TUT.length}</small></div><div>${st.d}</div><div class="bt"><button type="button" data-k="skip">${tut.i===TUT.length-1?'닫기':'그만 볼래요'}</button>${st.btn?`<button type="button" class="go" data-k="next">${st.btn}</button>`:`<button type="button" data-k="next">넘어가기</button>`}</div>`;}
+  tut.s={};st.init&&st.init(tut.s);const al=st.alt&&st.alt();tut.s.alt=!!al;const D=al?al.d:st.d,BT=al?al.btn:st.btn;
+  el.innerHTML=`<div class="tt">${st.t}<small>${tut.i+1} / ${TUT.length}</small></div><div>${D}</div><div class="bt"><button type="button" data-k="skip">${tut.i===TUT.length-1?'닫기':'그만 볼래요'}</button>${BT?`<button type="button" class="go" data-k="next">${BT}</button>`:`<button type="button" data-k="next">넘어가기</button>`}</div>`;}
 function tutNext(done){if(done){boing&&boing(0.3,1.6);}tut.i++;if(tut.i>=TUT.length){tutEnd();toast('🌿 즐거운 시간 보내요',2.4);return;}
   const el=$('tutEl');if(done&&el){el.style.opacity='0.35';setTimeout(()=>{el.style.opacity='1';tutShow();},500);}else tutShow();}
 function tutEnd(){tut.on=false;clearInterval(tut.iv);document.querySelectorAll('.tut-glow').forEach(e=>e.classList.remove('tut-glow'));const el=$('tutEl');if(el)el.remove();ONB.tut=true;onbSave(ONB);idle=0;}
@@ -5647,7 +5650,7 @@ const GC_CODE='burnoutvillage';
 function gcEvent(name){try{if(window.goatcounter&&window.goatcounter.count)window.goatcounter.count({path:'놀이/'+name,title:name,event:true});}catch(e){}}
 const gcOnce=new Set();function gcDay(name){const k=name+dKey();if(gcOnce.has(k))return;gcOnce.add(k);gcEvent(name);}
 if(/github\.io$/.test(location.hostname)){const sc=document.createElement('script');sc.async=true;sc.src='https://gc.zgo.at/count.js';sc.dataset.goatcounter=`https://${GC_CODE}.goatcounter.com/count`;document.head.appendChild(sc);}
-const BUILD='20261211230137';
+const BUILD='20261211232019';
 // 새 버전이 올라오면 알려 주기 (홈 화면 앱이 예전 화면을 붙잡고 있을 때를 위해)
 (function(){if(location.hostname.indexOf('github.io')<0)return;let shown=false;const chk=()=>{if(shown||document.hidden)return;fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{const m=t.match(/const BUILD='([^']+)'/);if(m&&m[1]!==BUILD&&!shown){shown=true;const b=document.createElement('button');b.type='button';b.textContent='마을이 새로워졌어요 · 눌러서 새로고침';b.style.cssText='position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom,0px) + 18px);z-index:90;border:0;border-radius:22px;padding:12px 20px;background:#fffaf2;color:#6a5a4a;box-shadow:0 6px 18px rgba(60,50,80,.22);font:16px Gowun Dodum,Noto Sans KR,Apple SD Gothic Neo,system-ui,sans-serif';b.onclick=()=>{try{persist();}catch(e){}location.reload();};b.addEventListener('pointerdown',e=>e.stopPropagation());document.body.appendChild(b);}}).catch(()=>{});};
   setTimeout(chk,20000);setInterval(chk,5*60000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)setTimeout(chk,1500);});})();
