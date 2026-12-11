@@ -383,7 +383,6 @@ html body .pop{z-index:60!important}
     <div class="row" id="meKinds"></div>
     <h3>몸 색깔</h3>
     <div class="row" id="meColors"></div>
-    <p class="note">고르는 즉시 저장돼요.</p>
     <div class="row"><button class="chip sel" type="button" id="meDone" style="width:100%;justify-content:center;font-size:17px;padding:12px">✔ 다 꾸몄어요</button></div>
   </div>
   <div id="tab-res" hidden>
@@ -2438,13 +2437,17 @@ function upsertPeer(p){if(!p||p.isMe||p.kind!=='viewer')return;const pr=p.presen
       if(best){x=best[0];z=best[1];}}}
   if(wait){x=wait.x;z=wait.z;if(wait.pose==='soak')c.springSeat=V(x,-0.24,z);}
   c._tgt=V(x,0,z);
-  const d=Math.hypot(x-c.g.position.x,z-c.g.position.z);if(d>22){c.g.position.x=x;c.g.position.z=z;c.dest=null;}else if(d>0.12){c.dest=V(x,0,z);c.path=null;c.onArrive=null;c.speed=(c._baseSpeed||2.3)*Math.min(4,Math.max(1,d/1.1));}
+  const d=Math.hypot(x-c.g.position.x,z-c.g.position.z);const _sp=['sit','soak','nap','lean','eat','tea','watch'].includes(wait?(wait.pose||'stand'):okPose(pr.p));
+  // 친구가 앉아 있는데 내 화면 속 모습이 멀리 있으면(화면 전환·순간 이동한 경우) 걸어오지 말고 바로 그 자리에
+  if(d>22||(_sp&&d>1.5)){c.g.position.x=x;c.g.position.z=z;c.dest=null;c.path=null;}else if(d>0.12){c.dest=V(x,0,z);c.path=null;c.onArrive=null;c.speed=(c._baseSpeed||2.3)*Math.min(4,Math.max(1,d/1.1));}
   // 함께하기 인사(손 흔들기·하이파이브·안아주기): 친구 캐릭터가 하고, 나를 향한 거면 내 캐릭터도 반응해요
   try{const em=pr.em;if(em&&em.t&&em.t!==g.emt){g.emt=em.t;playEmote(c,em.k);if(em.a===hero.area&&Math.hypot(hero.g.position.x-em.x,hero.g.position.z-em.z)<3.2)setTimeout(()=>emoteReply(c,em.k),450);}}catch(e){}
   // 꽃 선물 받기: 상대가 '내 앞'에 준 선물이면 받아요
   try{const gf=pr.gf;if(gf&&gf.t&&gf.t!==g.gft){g.gft=gf.t;if(gf.a===hero.area&&Math.hypot(hero.g.position.x-gf.x,hero.g.position.z-gf.z)<3.2&&Array.isArray(gf.m)){const mats=gf.m.slice(0,9).map(i=>petalMats[i|0]).filter(Boolean);if(mats.length){if(gf.bq)hero.holdBouquet(mats);else{hero.hold(null);mats.slice(0,5).forEach(m=>hero.hold(m));}hero.faceAt=c.g.position.clone();hero.smileT=2.2;hero.say(gf.bq?'꽃다발이다! 고마워':'꽃 선물이다! 고마워',2.6);c.smileT=2;toast(`🌷 ${ghostName(g)}님이 꽃을 선물했어요`,2.6);boing(0.5,1.4);}}}}catch(e){}
   const wy=wait?(wait.wy??0):y;c.netPose=wait?(wait.pose||'stand'):okPose(pr.p);c.netRy=Number.isFinite(pr.r)?pr.r:null;c._waiting=!!wait;
   c.seat=wy>0.15?{b:null,y:wy}:null;c.inSpring=c.inWater=wy<-0.1;setRobe(c,!!pr.w);
+  // 친구가 먹는 음식도 똑같이 보여요 (붕어빵·떡볶이·핫초코 컵…)
+  if(okPose(pr.p)==='eat'&&typeof pr.f==='string'){if(pr.f==='apple'){c.eatKind='eat';c._food=null;}else holdFood(c,pr.f.slice(0,6));}
   if(pr.st&&pr.st!==g.st&&typeof pr.s==='string'){g.st=pr.st;if(Date.now()-pr.st<8000)c.say(pr.s.slice(0,40),2.8);}
   if(Array.isArray(pr.wc)&&pr.wc.length&&JSON.stringify(pr.wc)!==g.wcK){g.wcK=JSON.stringify(pr.wc);try{xwGot(ghostName(g),pr.wc);}catch(e){}}}
 // 다른 사람에게 꽃 주기: 들고 있던 꽃을 건네면, 상대 화면에서도 그 꽃을 받아요
@@ -2512,7 +2515,7 @@ function updateNet(dt){if(!net.room)return;
      const h=hero.g.position,dx=a.x-h.x,dz=a.z-h.z,d=Math.hypot(dx,dz);if(d<0.95&&!hero.seat){const k=(0.95-(d||0.01))*Math.min(1,dt*6);a.x+=(d?dx/d:1)*k;a.z+=(d?dz/d:0)*k;}}}
   const n=net.ghosts.size;$('netBtn').hidden=false;$('netN').textContent=n+1;$('netCh').textContent=net.ch;
   if(net.giftT>0)net.giftT-=dt;if(net.emoteT>0)net.emoteT-=dt;followTick(dt);net.sendT-=dt;if(net.sendT>0)return;net.sendT=0.15;
-  const p=hero.g.position,pr={v:1,k:hero.look.kind,c:hero.look.color,n:(save.nick||'').slice(0,10),a:hero.area,x:+p.x.toFixed(2),z:+p.z.toFixed(2),y:+p.y.toFixed(2),r:+hero.g.rotation.y.toFixed(2),p:hero.pose,w:hero.robeOn?1:0,ch:net.ch,s:net.say,st:net.sayT,...(xwSend()?{wc:xwSend()}:{}),...(net.gift&&net.giftT>0?{gf:net.gift}:{}),...(net.emote&&net.emoteT>0?{em:net.emote}:{})};
+  const p=hero.g.position,pr={v:1,k:hero.look.kind,c:hero.look.color,n:(save.nick||'').slice(0,10),a:hero.area,x:+p.x.toFixed(2),z:+p.z.toFixed(2),y:+p.y.toFixed(2),r:+hero.g.rotation.y.toFixed(2),p:hero.pose,w:hero.robeOn?1:0,...(hero.pose==='eat'?{f:hero.eatKind==='tea'?'핫초코':(hero._food||'apple')}:{}),ch:net.ch,s:net.say,st:net.sayT,...(xwSend()?{wc:xwSend()}:{}),...(net.gift&&net.giftT>0?{gf:net.gift}:{}),...(net.emote&&net.emoteT>0?{em:net.emote}:{})};
   const key=JSON.stringify(pr);if(key===net.lastSent)return;net.lastSent=key;net.room.presence(pr).catch(()=>{});}
 // Claude 밖(일반 웹사이트)이나 Claude에서 연결이 안 될 때: 서버 없이 브라우저끼리 바로 연결(P2P)
 let T2mod=null;
@@ -5617,7 +5620,7 @@ const GC_CODE='burnoutvillage';
 function gcEvent(name){try{if(window.goatcounter&&window.goatcounter.count)window.goatcounter.count({path:'놀이/'+name,title:name,event:true});}catch(e){}}
 const gcOnce=new Set();function gcDay(name){const k=name+dKey();if(gcOnce.has(k))return;gcOnce.add(k);gcEvent(name);}
 if(/github\.io$/.test(location.hostname)){const sc=document.createElement('script');sc.async=true;sc.src='https://gc.zgo.at/count.js';sc.dataset.goatcounter=`https://${GC_CODE}.goatcounter.com/count`;document.head.appendChild(sc);}
-const BUILD='20261211224141';
+const BUILD='20261211225208';
 // 새 버전이 올라오면 알려 주기 (홈 화면 앱이 예전 화면을 붙잡고 있을 때를 위해)
 (function(){if(location.hostname.indexOf('github.io')<0)return;let shown=false;const chk=()=>{if(shown||document.hidden)return;fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{const m=t.match(/const BUILD='([^']+)'/);if(m&&m[1]!==BUILD&&!shown){shown=true;const b=document.createElement('button');b.type='button';b.textContent='마을이 새로워졌어요 · 눌러서 새로고침';b.style.cssText='position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom,0px) + 18px);z-index:90;border:0;border-radius:22px;padding:12px 20px;background:#fffaf2;color:#6a5a4a;box-shadow:0 6px 18px rgba(60,50,80,.22);font:16px Gowun Dodum,Noto Sans KR,Apple SD Gothic Neo,system-ui,sans-serif';b.onclick=()=>{try{persist();}catch(e){}location.reload();};b.addEventListener('pointerdown',e=>e.stopPropagation());document.body.appendChild(b);}}).catch(()=>{});};
   setTimeout(chk,20000);setInterval(chk,5*60000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)setTimeout(chk,1500);});})();
