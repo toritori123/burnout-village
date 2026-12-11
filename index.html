@@ -428,6 +428,9 @@ html body .pop{z-index:60!important}
     <div class="row" style="margin-top:6px"><button class="chip" type="button" id="bCopy">백업 코드 복사</button><button class="chip" type="button" id="bLoad">붙여넣은 코드 불러오기</button></div>
     <textarea id="bText" placeholder="여기에 백업 코드가 보여요. 불러올 때는 코드를 붙여넣어 주세요."></textarea>
     <p class="note" id="bMsg"></p>
+    <h3 style="margin-top:16px" class="lb">처음부터 다시</h3>
+    <button class="chip" type="button" id="bReset" style="width:100%">🌱 처음부터 다시 시작하기</button>
+    <p class="note">내 캐릭터, 일기, 별자리, 친구, 꾸민 것까지 모두 지워지고 처음 온 날로 돌아가요. 남겨 두고 싶다면 먼저 위에서 백업해 주세요.</p>
     <h3 style="margin-top:16px" class="lb">만든 사람에게</h3>
     <button class="chip" type="button" id="fbOpen" style="width:100%">💌 만든 사람에게 한마디</button>
   </div>
@@ -4723,6 +4726,14 @@ if(onbFirst){ONB.last=dKey();ONB.day=1;onbSave(ONB);setTimeout(onbStart,600);}el
 function bkAll(withPhotos){const o={__bv:1,at:Date.now(),keys:{}};for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(!/^bv-/.test(k))continue;if(!withPhotos&&k==='bv-photos')continue;o.keys[k]=localStorage.getItem(k);}return o;}
 function bkRestore(o){if(!o||!o.__bv||typeof o.keys!=='object')throw new Error('bad');for(const [k,v] of Object.entries(o.keys)){if(/^bv-/.test(k)&&typeof v==='string'&&v.length<8e6)localStorage.setItem(k,v);}
   try{const s=JSON.parse(localStorage.getItem(SAVE_KEY)||'{}');s.last=Date.now();localStorage.setItem(SAVE_KEY,JSON.stringify(s));}catch(e){}}
+// 처음부터 다시: 이 기기의 마을 기록(bv-*)을 모두 지우고, 계정 보관본도 비운 뒤 다시 열기
+async function resetAll(){if(!await askYes('처음부터 다시 시작할까요?','캐릭터, 일기, 별자리, 친구, 꾸민 것이 모두 지워져요.\n백업해 두지 않으면 되돌릴 수 없어요.'))return;
+  if(!await askYes('정말 모두 지울까요?','지우고 나면 처음 온 날처럼 시작해요.'))return;
+  try{if(VK.ok&&VK.db&&VK.uid)await Promise.race([vkRef().set({at:Date.now(),v:1,keys:{}}),new Promise(r=>setTimeout(r,4000))]);}catch(e){}
+  const orig=Storage.prototype.setItem;Storage.prototype.setItem=function(k,v){if(this===localStorage&&/^bv-/.test(String(k)))return;return orig.call(this,k,v);};// 다시 열리기 전 자동 저장이 되살리지 않게
+  try{const ks=[];for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(/^bv-/.test(k))ks.push(k);}ks.forEach(k=>localStorage.removeItem(k));}catch(e){}
+  try{sessionStorage.clear();}catch(e){}
+  toast('처음부터 다시 여는 중…',2);setTimeout(()=>location.reload(),700);}
 function bkFile(){const d=new Date(),name=`번아웃퇴치마을_기록_${d.getFullYear()}${String(d.getMonth()+1).padStart(2,'0')}${String(d.getDate()).padStart(2,'0')}.json`;
   const blob=new Blob([JSON.stringify(bkAll(true))],{type:'application/json'});const f=new File([blob],name,{type:'application/json'});
   const dl=()=>{try{const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},2000);$('bMsg').textContent='기록 파일을 저장했어요. 파일 앱이나 다운로드 폴더에서 찾을 수 있어요.';}catch(e){$('bMsg').textContent='이 화면에선 파일 저장이 막혀 있어요. 아래 \'백업 코드 복사\'를 써 주세요.';}};
@@ -5654,7 +5665,7 @@ const GC_CODE='burnoutvillage';
 function gcEvent(name){try{if(window.goatcounter&&window.goatcounter.count)window.goatcounter.count({path:'놀이/'+name,title:name,event:true});}catch(e){}}
 const gcOnce=new Set();function gcDay(name){const k=name+dKey();if(gcOnce.has(k))return;gcOnce.add(k);gcEvent(name);}
 if(/github\.io$/.test(location.hostname)){const sc=document.createElement('script');sc.async=true;sc.src='https://gc.zgo.at/count.js';sc.dataset.goatcounter=`https://${GC_CODE}.goatcounter.com/count`;document.head.appendChild(sc);}
-const BUILD='20261211234939';
+const BUILD='20261211235209';
 // 새 버전이 올라오면 알려 주기 (홈 화면 앱이 예전 화면을 붙잡고 있을 때를 위해)
 (function(){if(location.hostname.indexOf('github.io')<0)return;let shown=false;const chk=()=>{if(shown||document.hidden)return;fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{const m=t.match(/const BUILD='([^']+)'/);if(m&&m[1]!==BUILD&&!shown){shown=true;const b=document.createElement('button');b.type='button';b.textContent='마을이 새로워졌어요 · 눌러서 새로고침';b.style.cssText='position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom,0px) + 18px);z-index:90;border:0;border-radius:22px;padding:12px 20px;background:#fffaf2;color:#6a5a4a;box-shadow:0 6px 18px rgba(60,50,80,.22);font:16px Gowun Dodum,Noto Sans KR,Apple SD Gothic Neo,system-ui,sans-serif';b.onclick=()=>{try{persist();}catch(e){}location.reload();};b.addEventListener('pointerdown',e=>e.stopPropagation());document.body.appendChild(b);}}).catch(()=>{});};
   setTimeout(chk,20000);setInterval(chk,5*60000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)setTimeout(chk,1500);});})();
@@ -7372,7 +7383,7 @@ panel.addEventListener('click',e=>{
   if(b.id==='sSound'){save.settings.sound=!save.settings.sound;drawSet();persist();if(save.settings.sound)boing(0.6);return;}
   if(d.delay){save.settings.autoDelay=+d.delay;drawSet();persist();toast(`화면에서 손을 떼고 ${d.delay>=60?(d.delay/60)+'분':d.delay+'초'} 지나면 시작돼요`,2);return;}
   if(d.spd){save.settings.spd=+d.spd;drawSet();persist();hero.say(+d.spd>=1.7?'좋아, 씽씽!':'천천히 가자~',1.6);return;}
-  if(b.id==='bFile'){persist();bkFile();return;}if(b.id==='bOpen'){$('bPick').click();return;}if(b.id==='sLock'){lockToggle();return;}
+  if(b.id==='bFile'){persist();bkFile();return;}if(b.id==='bReset'){resetAll();return;}if(b.id==='bOpen'){$('bPick').click();return;}if(b.id==='sLock'){lockToggle();return;}
   if(b.id==='bCopy'){persist();const code=btoa(unescape(encodeURIComponent(JSON.stringify(bkAll(false)))));$('bText').value=code;
     try{navigator.clipboard.writeText(code).then(()=>$('bMsg').textContent='복사했어요. 메모장 같은 곳에 붙여넣어 보관해 주세요.',()=>$('bMsg').textContent='자동 복사가 안 돼서 위 칸에 코드를 띄웠어요. 길게 눌러 복사해 주세요.');}
     catch(err){$('bMsg').textContent='자동 복사가 안 돼서 위 칸에 코드를 띄웠어요. 길게 눌러 복사해 주세요.';}return;}
