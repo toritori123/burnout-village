@@ -340,6 +340,15 @@ html body #mindNote{position:absolute;left:12px;right:12px;top:48px;z-index:5;ma
 html body #skySheet .tile b.ski{display:flex;align-items:center;justify-content:center;height:24px;font-size:0!important}
 html body #skySheet .tile b.ski svg{width:22px;height:22px}
 html body .pop{z-index:60!important}
+#exitPill{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom,0px) + 64px);z-index:30;border:0;border-radius:999px;padding:12px 22px;font:700 17px/1 inherit;font-family:inherit;color:#fff;background:#e8936b;box-shadow:0 6px 18px rgba(120,70,40,.28);white-space:nowrap}
+#exitPill[hidden]{display:none}
+#exitPill:active{transform:translateX(-50%) scale(.96)}
+#thumbDock{position:fixed;right:12px;bottom:calc(env(safe-area-inset-bottom,0px) + 120px);z-index:30;display:flex;flex-direction:column;gap:8px}
+#thumbDock button{width:46px;height:46px;border-radius:50%;border:1px solid rgba(255,255,255,.7);background:rgba(255,252,246,.86);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);box-shadow:0 4px 12px rgba(60,80,120,.16);font:700 22px/1 inherit;font-family:inherit;color:#5d564e;display:flex;align-items:center;justify-content:center;padding:0}
+#thumbDock button svg{width:22px;height:22px}
+body:has(.card:not(.hide)) #exitPill,body:has(.card:not(.hide)) #thumbDock,body:has(#diary:not(.hide)) #thumbDock,body:has(#diary:not(.hide)) #exitPill{display:none!important}
+body.noDock #thumbDock,body.noDock #exitPill{display:none!important}
+body:has(#panel.on) #thumbDock,body:has(#panel.on) #exitPill,body:has(#mind:not(.hide)) #thumbDock,body:has(#mind:not(.hide)) #exitPill,body:has(#play[style*="block"]) #thumbDock,body:has(#play[style*="block"]) #exitPill{display:none!important}
 </style>
 </head>
 <body class="avC">
@@ -347,7 +356,7 @@ html body .pop{z-index:60!important}
   <button class="btn ico" id="outBtn" type="button" hidden aria-label="밖으로"><svg viewBox="0 0 24 24" fill="none" stroke="#5d564e" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.5 5.5L8 12l6.5 6.5"/></svg></button>
   <div class="tag" id="placeTag">나의 동네</div>
   <button class="btn" id="netBtn" type="button" hidden aria-label="함께 있는 사람"><svg viewBox="0 0 24 24" fill="none" stroke="#5d564e" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><circle cx="9" cy="9" r="3.2"/><path d="M3.5 19c.6-3.2 2.8-5 5.5-5s4.9 1.8 5.5 5"/><circle cx="16.5" cy="8.5" r="2.6"/><path d="M15.5 13.6c2.6-.3 4.6 1.4 5 4.6"/></svg><b id="netN">0</b><span id="netCh" hidden>1</span></button>
-  <button class="btn" id="decoBtn" type="button" hidden>🏠 꾸미기</button>
+  <button class="btn" id="decoBtn" type="button" hidden>🛋 꾸미기</button>
   <div class="cap">
   <button class="btn" id="shotBtn" type="button" aria-label="사진 찍기"><svg viewBox="0 0 24 24" fill="none" stroke="#5d564e" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="7" width="18" height="13" rx="4"/><path d="M8.5 7l1.5-2.5h4L15.5 7"/><circle cx="12" cy="13.5" r="3.2"/></svg></button>
   <button class="btn" id="timeBtn" type="button">밤</button>
@@ -356,6 +365,8 @@ html body .pop{z-index:60!important}
 </div>
 <div id="labels"></div>
 <form name="feedback" data-netlify="true" netlify-honeypot="bot-field" hidden><input name="cat"><textarea name="text"></textarea><input name="nick"><input name="bot-field"></form>
+<button id="exitPill" type="button" hidden></button>
+<div id="thumbDock"><button type="button" id="zIn" aria-label="가까이"><svg viewBox="0 0 24 24" fill="none" stroke="#5d564e" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 6v12M6 12h12"/></svg></button><button type="button" id="zOut" aria-label="멀리"><svg viewBox="0 0 24 24" fill="none" stroke="#5d564e" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 12h12"/></svg></button><button type="button" id="dMenu" aria-label="메뉴"><svg viewBox="0 0 24 24" fill="none" stroke="#5d564e" stroke-width="2.3" stroke-linecap="round" aria-hidden="true"><path d="M5 7h14M5 12h14M5 17h14"/></svg></button></div>
 <div class="chipline" id="hint">땅·집·나무·연못·친구를 톡 눌러봐요</div>
 <div class="chipline off" id="autoChip">자동힐링 중 · 화면을 누르면 돌아와요</div>
 <div class="card hide" id="skySheet" role="dialog" aria-label="하늘 바꾸기"><button class="close" type="button" id="skyClose" aria-label="닫기">✕</button>
@@ -439,7 +450,7 @@ html body .pop{z-index:60!important}
     <div class="row hp-go"><button class="chip" type="button" data-hgo="tut">📖 사용법 다시 보기</button><button class="chip" type="button" data-hgo="diary">📔 마음 기록</button><button class="chip" type="button" data-hgo="map">🗺 바로 가기</button><button class="chip" type="button" data-hgo="sky">☁️ 하늘·놀이</button></div>
     <details class="hp" open><summary>👆 움직이기</summary><ul>
       <li><b>톡</b> 누른 곳으로 걸어가요. <b>두 번 톡톡</b> 하거나 <b>꾹</b> 누르면 달려가요.</li>
-      <li>화면을 <b>끌면</b> 둘러볼 수 있고, 두 손가락으로 벌리면 가까이 봐요.</li>
+      <li>화면을 <b>끌면</b> 둘러볼 수 있고, 두 손가락으로 벌리거나 오른쪽 아래 ＋ － 버튼으로 가까이·멀리 봐요.</li>
       <li>왼쪽 <b>🗺</b>을 누르면 원하는 곳으로 바로 가요. 걸어갈지 순간이동할지는 설정에서 골라요.</li>
       <li>집·나무·연못·친구·가게처럼 눈에 띄는 건 대부분 눌러 볼 수 있어요.</li></ul></details>
     <details class="hp"><summary>🏡 나의 동네</summary><ul>
@@ -4712,7 +4723,7 @@ const TUT=[
  {t:'👆 톡 — 걷기',d:'가고 싶은 땅을 손가락으로 한 번 톡 눌러 보세요. 누른 곳으로 걸어가요.',init:s=>{s.p=hero.g.position.clone();},ok:s=>hero.g.position.distanceTo(s.p)>2},
  {t:'👆👆 톡톡 · 꾹 — 달리기',d:'이번엔 땅을 빠르게 두 번 톡톡 누르거나, 꾹 누르고 있어 보세요. 그쪽으로 달려가요.',init:s=>{s.t=performance.now();},ok:s=>(hero._runT||0)>s.t},
  {t:'👉 끌기 — 둘러보기',d:'화면을 한 손가락으로 누른 채 옆으로 끌어 보세요. 빙 둘러볼 수 있어요.',init:s=>{s.y=yaw;},ok:s=>Math.abs(yaw-s.y)>0.6},
- {t:'🤏 두 손가락 — 확대',d:'두 손가락으로 화면을 벌리면 가까이, 오므리면 멀리 볼 수 있어요. 해 보세요.',init:s=>{s.d=dist;},ok:s=>Math.abs(dist-s.d)>1.5},
+ {t:'🤏 두 손가락 — 확대',d:'두 손가락으로 벌리거나 오므려요. 한 손일 땐 오른쪽 아래 ＋ － 버튼을 눌러도 돼요. 해 보세요.',init:s=>{s.d=dist;},ok:s=>Math.abs(dist-s.d)>1.5},
  {t:'주민과 이야기하기',d:'동네 주민을 톡 누르면 이야기할 수 있어요. 가까운 주민을 눌러 보세요.',ok:()=>!!talking&&!talking.isPeer,
   alt:()=>residents.some(r=>r.area===hero.area&&r.g.visible&&!r.inHouse)?null:{d:'지금은 주민들이 집 안에서 쉬고 있어요. 주민 집 문을 톡 누르면 똑똑 두드려서, 나오면 이야기할 수 있어요. 낮에는 동네를 돌아다니니 그때 톡 눌러 보세요.',btn:'알겠어요'}},
  {t:'메뉴',d:'오른쪽 위 ☰ 를 누르면 내 모습 꾸미기, 주민 만들기, 사진, 설정, 도움말이 있어요. 한번 열어 보세요.',glow:'menuBtn',ok:()=>panel.classList.contains('on')},
@@ -5672,7 +5683,7 @@ const GC_CODE='burnoutvillage';
 function gcEvent(name){try{if(window.goatcounter&&window.goatcounter.count)window.goatcounter.count({path:'놀이/'+name,title:name,event:true});}catch(e){}}
 const gcOnce=new Set();function gcDay(name){const k=name+dKey();if(gcOnce.has(k))return;gcOnce.add(k);gcEvent(name);}
 if(/github\.io$/.test(location.hostname)){const sc=document.createElement('script');sc.async=true;sc.src='https://gc.zgo.at/count.js';sc.dataset.goatcounter=`https://${GC_CODE}.goatcounter.com/count`;document.head.appendChild(sc);}
-const BUILD='20261212000425';
+const BUILD='20261212001808';
 // 새 버전이 올라오면 알려 주기 (홈 화면 앱이 예전 화면을 붙잡고 있을 때를 위해)
 (function(){if(location.hostname.indexOf('github.io')<0)return;let shown=false;const chk=()=>{if(shown||document.hidden)return;fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{const m=t.match(/const BUILD='([^']+)'/);if(m&&m[1]!==BUILD&&!shown){shown=true;const b=document.createElement('button');b.type='button';b.textContent='마을이 새로워졌어요 · 눌러서 새로고침';b.style.cssText='position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom,0px) + 18px);z-index:90;border:0;border-radius:22px;padding:12px 20px;background:#fffaf2;color:#6a5a4a;box-shadow:0 6px 18px rgba(60,50,80,.22);font:16px Gowun Dodum,Noto Sans KR,Apple SD Gothic Neo,system-ui,sans-serif';b.onclick=()=>{try{persist();}catch(e){}location.reload();};b.addEventListener('pointerdown',e=>e.stopPropagation());document.body.appendChild(b);}}).catch(()=>{});};
   setTimeout(chk,20000);setInterval(chk,5*60000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)setTimeout(chk,1500);});})();
@@ -6320,6 +6331,13 @@ function teacherTalk(){const c=teacher;c.dest=null;c.path=null;c.task={phase:'do
   talkUI(c.name,'무엇을 만들어 볼까요? 정답은 없어요. 손 가는 대로 해 봐요',[{t:'슬라임 만들래요',f:()=>{closeTalk();goCraft('slime');}},{t:'꽃꽂이 할래요',f:()=>{closeTalk();goCraft('flower');}},{t:'구경만 할게요',f:closeTalk}]);}
 function goCraft(mode){if(mode==='cake'){if(hero.area!=='cook')return;doAt(hero,COOK.spot.x,COOK.spot.z,'stand',0.6,{face:COOK.table,end:()=>openCraft('cake')});return;}if(hero.area!=='work')return;const p=mode==='slime'?WORK.slime:WORK.flower,t=mode==='slime'?WORK.slimeT:WORK.flowerT;
   doAt(hero,p.x,p.z,'stand',0.6,{face:t,end:()=>openCraft(mode)});}
+// 🚪 어디서든 나가는 곳을 크게: 집·가게 안이면 '밖으로', 모두의 마을·캠핑장이면 '돌아가기'
+function exitState(){if(craft&&craft.on)return null;if(typeof tut!=='undefined'&&tut.on)return null;
+  if(indoor){const nm=visit&&visit.on&&visit.c?visit.c.name+'네 집에서':'';return{t:'🚪 '+(nm?nm+' 나가기':'밖으로 나가기'),f:()=>$('outBtn').click()};}
+  if(inCamp)return{t:'🏘 모두의 마을로 돌아가기',f:campToTown};
+  if(inTown)return{t:'🏠 나의 동네로 돌아가기',f:goHome};return null;}
+let _exitK='';setInterval(()=>{try{const st=exitState(),el=$('exitPill');const busy=hero.seat||hero.inSpring||hero.onPier||talking;const k=st&&!busy?st.t:'';if(k!==_exitK){_exitK=k;el.hidden=!k;if(k){el.textContent=k;el.onclick=()=>{idle=0;const s2=exitState();s2&&s2.f();};}}}catch(e){}},300);
+$('zIn').onclick=()=>{idle=0;dist=Math.max(7,dist*0.8);};$('zOut').onclick=()=>{idle=0;dist=Math.min(40,dist*1.25);};$('dMenu').onclick=()=>{idle=0;$('menuBtn').click();};
 $('outBtn').addEventListener('click',()=>{idle=0;indoorKind==='shop'?exitShop():indoorKind==='work'?exitWork():indoorKind==='cook'?exitCook():indoorKind==='mind'?exitMind():exitHouse();});
 
 // ───── 다도: 차 고르기 → 찻잎 → 물 붓기 → 우리기 → 따르기 → 마시기 (점수·실패 없음) ─────
